@@ -1,0 +1,14 @@
+{
+    "schema_version":  "1",
+    "factory_version":  "1.9.2",
+    "files":  {
+                  "references/dev-rules.md":  "7a13418968a1b2afaf782ae2bfbcba203a54c8f4cd182e5d4fc915a215f610ca",
+                  "references/tdd-doctrine.md":  "69442265853d1bd3e7f98ba92230d0c44025b2ad511c618b1bff1d6b3ec96a20",
+                  "references/behavior-specs.md":  "50307bbcb5e603f05d9c1afcb3947585c6b6698a88f0ea0fe369e2955883ab33",
+                  "references/model-profiles.json":  "4f46e615b06e4be736542db1056697c2138d3e74162b60c56cec175c3669a2c3",
+                  "scripts/harness-intake.mjs":  "f3b49be1c7b9715a57211fc50ce751fcbfeb370869efee641b0034dc5adb638b",
+                  "scripts/check-artifacts.sh":  "e9f006a3eee9b48b4bde2396a6932fcc1e6a5b98d15812860053a26295d3158b",
+                  "scripts/check-behaviors.sh":  "ce790346b30137c5054ac9d3e577a8110cbbc514e32909dd5c4e54fb6625fcba",
+                  "scripts/check-review-tools.sh":  "65db775b2fc7b956b5789f11f466487e9c1ddca82a2c3f506538dd0b95bf1e03"
+              }
+}

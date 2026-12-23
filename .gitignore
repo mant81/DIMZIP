@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+.vs/
+artifacts/
+release/
+tools/vendor/
+*.user
+
+/_workspace/
+/.github/modernize/.runtime/
+/docs/00_project/working_history/workspace-archive/
+/docs/10_test/working_history/workspace/
+/tools/*-download.exe

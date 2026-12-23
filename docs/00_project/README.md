@@ -1,0 +1,38 @@
+# DIMZIP 프로젝트 공통
+
+[상위 문서 목차](../README.md)
+
+계획·개발 규칙·협업·이력 문서를 관리합니다. 문서 추가·이동 시 이 목차를 갱신합니다.
+
+- [하네스 분석](HARNESS_ANALYSIS.md)
+- [스킬 사본 목차](skills/README.md)
+- [기존 작업 이력](working_history/README.md)
+- [2026-11-13-harness.md](working_history/2026-11-13-harness.md)
+- [PRD v2 개발 계획·수용 기준](working_history/2026-11-17-prd-plan.md)
+- [PRD v2 구현·검증·잔여 요구](working_history/2026-11-17-prd-implementation.md)
+- [DIMZ 저장 전 무결성 검증 강화](working_history/2026-11-19-dimz-integrity.md)
+- [Dimzip.exe 실행 파일 이름 변경](working_history/2026-11-19-dimzip-executable.md)
+- [압축 풀기 화면 개선](working_history/2026-11-19-quick-extract.md)
+- [빌드 UI·가로 배치 확인](working_history/2026-11-22-build-ui-layout.md)
+- [탭 없는 시작 화면과 작업 화면](working_history/2026-11-19-single-workspace.md)
+- [TAR 지원 및 안전성 검증](working_history/2026-11-19-tar-support.md)
+- [압축 진행 및 결과 확인](working_history/2026-11-19-creation-progress.md)
+- [DIMZ v2 Zstandard 전환](working_history/2026-11-19-dimz-v2.md)
+- [배포 크기 확인](working_history/2026-11-19-package-size.md)
+- [EXE 아이콘](working_history/2026-11-19-executable-icon.md)
+
+- [압축하기 참조 화면 적용](working_history/2026-11-27-compression-reference-ui.md)
+- [압축 풀기 참조 화면 적용](working_history/2026-12-01-extraction-reference-ui.md)
+- [압축하기 참조 화면 보완](working_history/2026-12-01-compression-reference-ui.md)
+- [시작 화면과 작업 화면의 제목 표시줄 통일](working_history/2026-12-02-shared-title-bar.md)
+- [선택·포커스 테두리 제거](working_history/2026-12-12-selection-focus-borders.md)
+- [설치 후 탐색기 우클릭 압축·풀기](working_history/2026-12-12-explorer-context-menu.md)
+- [탐색기 우클릭 빠른 압축 메뉴 0.1.3](working_history/2026-12-12-explorer-quick-compression.md)
+- [탐색기 압축 파일 우클릭 메뉴 0.1.4](working_history/2026-12-12-explorer-extraction-menu.md)
+- [DIMZIP 0.1.5 설치 용량 개선](working_history/2026-12-13-install-size.md)
+- [탐색기 우클릭 새 폴더](working_history/2026-12-15-explorer-new-folder.md)
+- [탐색기 새 폴더 메뉴 위치 개선](working_history/2026-12-16-explorer-new-folder-position.md)
+- [64비트 Program Files 설치](working_history/2026-12-16-program-files-install.md)
+- [설치 프로그램의 한글 제품 이름](working_history/2026-12-16-installer-korean-name.md)
+- [시작 메뉴의 딤집 폴더와 바로가기](working_history/2026-12-16-start-menu-folder.md)
+- [프로그램 제거 또는 변경의 이름과 게시자](working_history/2026-12-16-programs-and-features-metadata.md)

@@ -1,0 +1,102 @@
+<Window x:Class="Dimzip.Desktop.Views.RecoveryKeyManagerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DIMZIP — 개인 복구키 관리" Width="660" Height="530" MinWidth="500" MinHeight="440"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="CanResize"
+        Background="{DynamicResource Surface}" Foreground="{DynamicResource Ink}"
+        FontFamily="Segoe UI, Malgun Gothic" FontSize="13">
+ <Grid Margin="22">
+  <Grid.RowDefinitions>
+   <RowDefinition Height="Auto"/>
+   <RowDefinition Height="*"/>
+   <RowDefinition Height="Auto"/>
+  </Grid.RowDefinitions>
+  <StackPanel>
+   <StackPanel Orientation="Horizontal">
+    <Image Source="{StaticResource ShieldLineIcon}" Width="22" Height="22" Margin="0,0,8,0"/>
+    <TextBlock Text="개인 복구키 관리" FontSize="19" FontWeight="SemiBold"/>
+   </StackPanel>
+   <TextBlock Margin="0,7,0,12" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"
+              Text="같은 개인 복구키를 여러 DIMZ에 사용할 수 있습니다. 이미 만들어진 파일은 해당 파일에 등록한 복구키가 필요합니다."/>
+  </StackPanel>
+  <Grid x:Name="KeyContents" Grid.Row="1">
+   <Grid.RowDefinitions>
+    <RowDefinition Height="Auto"/>
+    <RowDefinition Height="Auto"/>
+    <RowDefinition Height="*"/>
+    <RowDefinition Height="Auto"/>
+    <RowDefinition Height="Auto"/>
+   </Grid.RowDefinitions>
+   <WrapPanel Margin="0,0,0,12">
+    <Button x:Name="GenerateKeyButton" Content="새 복구키 생성" Click="Generate_Click"
+            Style="{StaticResource PrimaryButton}" FontSize="12"/>
+    <Button x:Name="ImportKeyButton" Content="기존 복구키 가져오기" Click="Import_Click"
+            Style="{StaticResource SecondaryButton}" Margin="6,0,0,0" FontSize="12"/>
+   </WrapPanel>
+   <TextBlock Grid.Row="1" Text="등록된 복구키" FontWeight="SemiBold" Margin="0,0,0,6"/>
+   <Border Grid.Row="2" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8">
+    <Grid>
+     <ListBox x:Name="KeyList" BorderThickness="0" Padding="3" SelectionChanged="KeyList_SelectionChanged"
+              Background="{DynamicResource Surface}" Foreground="{DynamicResource Ink}"
+              ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="등록된 복구키">
+      <ListBox.ItemContainerStyle>
+       <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="Padding" Value="8,5"/>
+       </Style>
+      </ListBox.ItemContainerStyle>
+      <ListBox.ItemTemplate>
+       <DataTemplate>
+        <Grid>
+         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+         <StackPanel Margin="0,0,8,0">
+          <TextBlock Text="{Binding Alias}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+          <TextBlock Text="{Binding Id}" FontSize="11" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"/>
+         </StackPanel>
+         <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+          <TextBlock HorizontalAlignment="Right" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Accent}">
+           <TextBlock.Style>
+            <Style TargetType="TextBlock">
+             <Setter Property="Text" Value=""/>
+             <Style.Triggers><DataTrigger Binding="{Binding IsDefault}" Value="True"><Setter Property="Text" Value="기본 복구키"/></DataTrigger></Style.Triggers>
+            </Style>
+           </TextBlock.Style>
+          </TextBlock>
+          <TextBlock HorizontalAlignment="Right" FontSize="11" Foreground="{DynamicResource Muted}">
+           <TextBlock.Style>
+            <Style TargetType="TextBlock">
+             <Setter Property="Text" Value="백업 미확인"/>
+             <Style.Triggers><DataTrigger Binding="{Binding BackupConfirmed}" Value="True"><Setter Property="Text" Value="백업 확인됨"/></DataTrigger></Style.Triggers>
+            </Style>
+           </TextBlock.Style>
+          </TextBlock>
+         </StackPanel>
+        </Grid>
+       </DataTemplate>
+      </ListBox.ItemTemplate>
+     </ListBox>
+     <TextBlock x:Name="EmptyKeyList" Text="등록된 복구키가 없습니다." IsHitTestVisible="False"
+                HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Muted}"/>
+    </Grid>
+   </Border>
+   <Grid x:Name="KeyActions" Grid.Row="3" Margin="0,9,0,0" IsEnabled="False">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <TextBox x:Name="AliasInput" MaxLength="60" AutomationProperties.Name="복구키 별칭"/>
+    <Button Grid.Column="1" Content="별칭 저장" Click="Rename_Click" Margin="6,0,0,0" FontSize="12"
+            Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1"/>
+   </Grid>
+   <WrapPanel Grid.Row="4" Margin="0,7,0,0">
+    <Button x:Name="DefaultKeyButton" Content="기본 키로 사용" Click="Default_Click" IsEnabled="False" Padding="8,6" FontSize="12"/>
+    <Button x:Name="ClearDefaultKeyButton" Content="기본 키 해제" Click="ClearDefault_Click" IsEnabled="False" Padding="8,6" FontSize="12"/>
+    <Button x:Name="BackupKeyButton" Content="TXT 백업" Click="Backup_Click" IsEnabled="False" Padding="8,6" FontSize="12"/>
+    <Button x:Name="ConfirmBackupButton" Content="백업 확인" Click="ConfirmBackup_Click" IsEnabled="False" Padding="8,6" FontSize="12"/>
+   </WrapPanel>
+  </Grid>
+  <Grid Grid.Row="2" Margin="0,9,0,0">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+   <TextBlock x:Name="Status" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" FontSize="12" Margin="0,0,9,0"
+              AutomationProperties.LiveSetting="Polite"/>
+   <Button Grid.Column="1" Content="닫기" IsCancel="True" Padding="14,6" FontSize="12"/>
+  </Grid>
+ </Grid>
+</Window>

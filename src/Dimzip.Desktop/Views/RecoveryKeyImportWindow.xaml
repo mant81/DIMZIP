@@ -1,0 +1,23 @@
+<Window x:Class="Dimzip.Desktop.Views.RecoveryKeyImportWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="470" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource Surface}" Foreground="{DynamicResource Ink}"
+        FontFamily="Segoe UI, Malgun Gothic" FontSize="13">
+ <StackPanel Margin="22">
+  <TextBlock x:Name="Heading" FontSize="17" FontWeight="SemiBold"/>
+  <TextBlock x:Name="Explanation" Margin="0,9,0,12" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
+  <Button x:Name="SelectKeyFileButton" Content="복구키 TXT 선택" Click="SelectFile_Click" FontSize="12"
+          HorizontalAlignment="Left" Style="{StaticResource SecondaryButton}"/>
+  <TextBlock Text="또는 복구키 텍스트 붙여넣기" Margin="0,13,0,6" FontWeight="SemiBold"/>
+  <PasswordBox x:Name="KeyInput" MaxLength="8192" MinHeight="32" Padding="7,4" PasswordChanged="KeyInput_Changed"
+               AutomationProperties.Name="복구키 텍스트"/>
+  <TextBlock x:Name="Status" Margin="0,7,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" FontSize="12"
+             AutomationProperties.LiveSetting="Polite"/>
+  <StackPanel Margin="0,12,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
+   <Button Content="취소" IsCancel="True" Style="{StaticResource SecondaryButton}" FontSize="12"/>
+   <Button x:Name="ImportPastedKeyButton" Click="PasteInput_Click" IsDefault="True" IsEnabled="False"
+           Margin="6,0,0,0" Style="{StaticResource PrimaryButton}" FontSize="12"/>
+  </StackPanel>
+ </StackPanel>
+</Window>

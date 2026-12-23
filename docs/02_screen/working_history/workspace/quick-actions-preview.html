@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>DIMZIP 빠른 작업 시안</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;width:815px;height:106px;display:grid;place-items:center;background:linear-gradient(115deg,#eaf3fd,#dbeafa);font:600 14px "Malgun Gothic",sans-serif;color:#142440}
+.rail{width:791px;display:grid;grid-template-columns:96px repeat(4,1fr);gap:8px;align-items:center;padding:9px 11px;border:1px solid #bcd6f8;border-radius:18px;background:linear-gradient(120deg,#f8fcff,#edf5ff);box-shadow:0 4px 11px #3670b326}
+.label{font-size:13px;color:#174783;letter-spacing:-.35px;text-align:center;border-right:1px solid #d4e2f4;padding:10px 8px 10px 0}
+.action{height:43px;display:flex;justify-content:center;align-items:center;gap:8px;white-space:nowrap;border:1px solid #d1e2f8;border-radius:11px;background:#f7fbff;color:inherit;font:inherit;letter-spacing:-.4px}
+.action:not(:disabled):hover,.action:not(:disabled):focus-visible{background:#e8f5ff;border-color:#38a3f0;outline:none}
+.action:disabled{border-color:transparent;background:transparent;color:#62738c}
+svg.icon{width:24px;height:24px;fill:none;stroke:#0876ef;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.action:disabled svg{stroke:#758ca9}
+.file-tag{stroke:none;fill:#0876ef;font:700 6px Arial,sans-serif;text-anchor:middle}
+</style>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+ <symbol id="file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6zM14 3v6h6"/></symbol>
+ <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></symbol>
+ <symbol id="stack" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5-10-5zm0 4 10 5 10-5M2 16l10 5 10-5"/></symbol>
+</svg>
+<section class="rail" aria-label="빠른 작업">
+ <span class="label">빠른 작업</span>
+ <button class="action"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#file"/><text class="file-tag" x="12" y="17">ZIP</text></svg>ZIP로 압축</button>
+ <button class="action"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#file"/><text class="file-tag" x="12" y="17">7Z</text></svg>7Z로 압축</button>
+ <button class="action" disabled><svg class="icon" aria-hidden="true"><use href="#lock"/></svg>DIMZ로 암호화</button>
+ <button class="action" disabled><svg class="icon" aria-hidden="true"><use href="#stack"/></svg>분할 압축</button>
+</section>
+</html>

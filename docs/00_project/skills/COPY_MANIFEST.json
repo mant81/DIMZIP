@@ -1,0 +1,85 @@
+{
+  "date": "2026-11-17",
+  "files": [
+    {
+      "source": ".agents/skills/dimzip-dev/.harness-manifest.json",
+      "copy": "docs/00_project/skills/dimzip-dev/.harness-manifest.json",
+      "sha256": "a9357614907b3ad8dc985c2d64fb483b3ed40e82d6f8ed78f6225c6b50aea181"
+    },
+    {
+      "source": ".agents/skills/dimzip-dev/harness-profile.json",
+      "copy": "docs/00_project/skills/dimzip-dev/harness-profile.json",
+      "sha256": "570c2df596e65838630b7757a8f59865d3217886213cf14fbd7df01634c461e3"
+    },
+    {
+      "source": ".agents/skills/dimzip-dev/SKILL.md",
+      "copy": "docs/00_project/skills/dimzip-dev/SKILL.md",
+      "sha256": "e40a6f32bda230e8440d8319c29c34c82d8f43ab8cf5dc8c108fa598d7ed3843"
+    },
+    {
+      "source": ".agents/skills/dimzip-dev/team-roster.json",
+      "copy": "docs/00_project/skills/dimzip-dev/team-roster.json",
+      "sha256": "e8772faa605218d44135a3f674680440ecf6e10a5a6add1ab6c41a4668fbeb42"
+    },
+    {
+      "source": ".agents/skills/dimzip-dev/references/behavior-specs.md",
+      "copy": "docs/00_project/skills/dimzip-dev/references/behavior-specs.md",
+      "sha256": "50307bbcb5e603f05d9c1afcb3947585c6b6698a88f0ea0fe369e2955883ab33"
+    },
+    {
+      "source": ".agents/skills/dimzip-dev/references/dev-rules.md",
+      "copy": "docs/00_project/skills/dimzip-dev/references/dev-rules.md",
+      "sha256": "7a13418968a1b2afaf782ae2bfbcba203a54c8f4cd182e5d4fc915a215f610ca"
+    },
+    {
+      "source": ".agents/skills/dimzip-dev/references/model-profiles.json",
+      "copy": "docs/00_project/skills/dimzip-dev/references/model-profiles.json",
+      "sha256": "4f46e615b06e4be736542db1056697c2138d3e74162b60c56cec175c3669a2c3"
+    },
+    {
+      "source": ".agents/skills/dimzip-dev/references/tdd-doctrine.md",
+      "copy": "docs/00_project/skills/dimzip-dev/references/tdd-doctrine.md",
+      "sha256": "69442265853d1bd3e7f98ba92230d0c44025b2ad511c618b1bff1d6b3ec96a20"
+    },
+    {
+      "source": ".agents/skills/dimzip-dev/scripts/check-artifacts.sh",
+      "copy": "docs/00_project/skills/dimzip-dev/scripts/check-artifacts.sh",
+      "sha256": "e9f006a3eee9b48b4bde2396a6932fcc1e6a5b98d15812860053a26295d3158b"
+    },
+    {
+      "source": ".agents/skills/dimzip-dev/scripts/check-behaviors.sh",
+      "copy": "docs/00_project/skills/dimzip-dev/scripts/check-behaviors.sh",
+      "sha256": "ce790346b30137c5054ac9d3e577a8110cbbc514e32909dd5c4e54fb6625fcba"
+    },
+    {
+      "source": ".agents/skills/dimzip-dev/scripts/check-review-tools.sh",
+      "copy": "docs/00_project/skills/dimzip-dev/scripts/check-review-tools.sh",
+      "sha256": "65db775b2fc7b956b5789f11f466487e9c1ddca82a2c3f506538dd0b95bf1e03"
+    },
+    {
+      "source": ".agents/skills/dimzip-dev/scripts/harness-intake.mjs",
+      "copy": "docs/00_project/skills/dimzip-dev/scripts/harness-intake.mjs",
+      "sha256": "f3b49be1c7b9715a57211fc50ce751fcbfeb370869efee641b0034dc5adb638b"
+    },
+    {
+      "source": ".agents/skills/dimzip-dev/scripts/validate-harness.mjs",
+      "copy": "docs/00_project/skills/dimzip-dev/scripts/validate-harness.mjs",
+      "sha256": "f19f8afb84fc8824c2ad1122a9ac4d7ab8fe82599e712762f382724619971d76"
+    },
+    {
+      "source": ".agents/skills/dimzip-wpf/SKILL.md",
+      "copy": "docs/00_project/skills/dimzip-wpf/SKILL.md",
+      "sha256": "7a3ec6d9919a38b234ed8bc9e373f0366df51972570c106313cc47cd0057c4b6"
+    },
+    {
+      "source": ".agents/skills/dimzip-archive-safety/SKILL.md",
+      "copy": "docs/00_project/skills/dimzip-archive-safety/SKILL.md",
+      "sha256": "ef340c1326a52c2520e2e086a9321f0bb3c0cc9de258bab064559cee3b8d8ed6"
+    },
+    {
+      "source": ".agents/skills/dimzip-qa/SKILL.md",
+      "copy": "docs/00_project/skills/dimzip-qa/SKILL.md",
+      "sha256": "dd16a3134765d75ca08eff583a9a48e1927ee770323cc704739a9da0124a0f04"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "schema": "team-roster/1",
+  "mode": "sub",
+  "agents": [
+    {"name": "dimzip-dev", "role": "DIMZIP 개발 통합", "run": "orchestrator", "placed": false},
+    {"name": "dimzip-builder", "role": "WPF MVVM 화면과 아카이브 서비스 구현", "run": "sub-oneshot"},
+    {"name": "dimzip-reviewer", "role": "명세 및 무결성 안전성 QA 검증", "run": "sub-oneshot"}
+  ]
+}

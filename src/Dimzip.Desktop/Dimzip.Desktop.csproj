@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>Dimzip</AssemblyName>
+    <RootNamespace>Dimzip.Desktop</RootNamespace>
+    <TargetFramework>net481</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <PlatformTarget>x64</PlatformTarget>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\Dimzip.ico</ApplicationIcon>
+    <Product>DIMZIP</Product>
+    <Description>DIMZIP Windows archive manager</Description>
+    <Version>0.1.14</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Security" />
+    <PackageReference Include="PolySharp" Version="1.15.0" PrivateAssets="all" />
+    <ProjectReference Include="..\Dimzip.Core\Dimzip.Core.csproj" />
+    <Resource Include="Assets\Dimzip.ico" />
+    <Resource Include="Assets\MainHero.png;Assets\MainMark.png" />
+    <EmbeddedResource Include="..\..\docs\10_test\DIMZIP_PERFORMANCE_RESULTS.md" LogicalName="DIMZIP_PERFORMANCE_RESULTS.md" />
+    <None Update="SharpCompress-LICENSE.txt;BouncyCastle-LICENSE.txt;SharpZipLib-LICENSE.txt;DotNet-LICENSE.txt;DotNet-ThirdPartyNotices.txt;WPF-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
