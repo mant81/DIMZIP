@@ -12,7 +12,7 @@
    <Setter Property="Template">
     <Setter.Value>
      <ControlTemplate TargetType="PasswordBox">
-      <Border BorderThickness="1" BorderBrush="{DynamicResource Line}" CornerRadius="6"
+      <Border BorderThickness="1" BorderBrush="{DynamicResource Line}" CornerRadius="2"
               Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
        <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
       </Border>
@@ -26,7 +26,7 @@
     <Setter.Value>
      <ControlTemplate TargetType="CheckBox">
       <StackPanel Orientation="Horizontal">
-       <Border x:Name="CheckOutline" Width="13" Height="13" Background="#008394" CornerRadius="3" Margin="0,0,7,0" VerticalAlignment="Center">
+       <Border x:Name="CheckOutline" Width="13" Height="13" Background="#008394" CornerRadius="2" Margin="0,0,7,0" VerticalAlignment="Center">
         <Path x:Name="CheckMark" Data="M 0,3 L 2.4,5.4 6.9,0.9" Stroke="White" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
        </Border>
        <ContentPresenter VerticalAlignment="Center"/>
@@ -42,13 +42,8 @@
   <Style x:Key="PageToolbarOpenButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
    <Setter Property="Width" Value="154"/><Setter Property="MinWidth" Value="154"/><Setter Property="Height" Value="36"/>
   </Style>
-  <LinearGradientBrush x:Key="CreateBlueFill" StartPoint="0,0" EndPoint="1,1">
-   <GradientStop Color="#13A7EF" Offset="0"/><GradientStop Color="#0876DC" Offset=".47"/><GradientStop Color="#064AC6" Offset="1"/>
-  </LinearGradientBrush>
-  <LinearGradientBrush x:Key="ExtractBlueFill" StartPoint="0,0" EndPoint="1,1">
-   <GradientStop Color="#65DCF8" Offset="0"/><GradientStop Color="#039DF3" Offset=".21"/>
-   <GradientStop Color="#006CEC" Offset=".53"/><GradientStop Color="#072DC4" Offset="1"/>
-  </LinearGradientBrush>
+  <SolidColorBrush x:Key="CreateBlueFill" Color="#0067B8"/>
+  <SolidColorBrush x:Key="ExtractBlueFill" Color="#0067B8"/>
   <Style x:Key="CreateOptionCombo" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
    <Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="Height" Value="38"/><Setter Property="MinHeight" Value="0"/>
    <Setter Property="FontSize" Value="15"/><Setter Property="Padding" Value="12,0,24,0"/>
@@ -56,7 +51,7 @@
     <Setter.Value>
      <ControlTemplate TargetType="ComboBox">
       <Grid>
-       <Border x:Name="Outline" CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Surface}"/>
+       <Border x:Name="Outline" CornerRadius="2" BorderThickness="1" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Surface}"/>
        <ToggleButton Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
         <ToggleButton.Template>
          <ControlTemplate TargetType="ToggleButton">
@@ -70,7 +65,7 @@
        <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center" IsHitTestVisible="False"
                          Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
        <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" IsOpen="{TemplateBinding IsDropDownOpen}">
-        <Border MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6">
+        <Border MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="2">
          <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer>
         </Border>
        </Popup>
@@ -96,14 +91,14 @@
   <Geometry x:Key="WorkspaceFolder">M 2,5 H 9 L 12,8 H 22 V 20 H 2 Z</Geometry>
   <Geometry x:Key="WorkspacePlay">M 2,1 L 18,11 2,21 Z</Geometry>
   <Style x:Key="WorkspaceIcon" TargetType="Path">
-   <Setter Property="Stroke" Value="#0878F4"/><Setter Property="StrokeThickness" Value="2"/>
+   <Setter Property="Stroke" Value="{DynamicResource Ink}"/><Setter Property="StrokeThickness" Value="2"/>
    <Setter Property="StrokeLineJoin" Value="Round"/><Setter Property="StrokeStartLineCap" Value="Round"/><Setter Property="StrokeEndLineCap" Value="Round"/>
    <Setter Property="Stretch" Value="Uniform"/><Setter Property="Width" Value="23"/><Setter Property="Height" Value="23"/><Setter Property="VerticalAlignment" Value="Center"/>
    <Setter Property="Margin" Value="0,0,10,0"/>
   </Style>
   <Style x:Key="WorkspaceCard" TargetType="Border">
    <Setter Property="Background" Value="{DynamicResource Panel}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
-   <Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="6"/><Setter Property="Padding" Value="17,15"/>
+   <Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="2"/><Setter Property="Padding" Value="17,15"/>
    <Style.Triggers><DataTrigger Binding="{Binding Tag, ElementName=WindowFrame}" Value="Compact">
     <Setter Property="Padding" Value="12,7"/>
    </DataTrigger></Style.Triggers>
@@ -202,7 +197,7 @@
    <Setter Property="Height" Value="40"/><Setter Property="Padding" Value="12,4"/><Setter Property="FontSize" Value="14"/>
    <Setter Property="Template"><Setter.Value>
     <ControlTemplate TargetType="TextBox">
-     <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="7">
+     <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="2">
       <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
      </Border>
      <ControlTemplate.Triggers>
@@ -216,7 +211,7 @@
    <Setter Property="Template">
     <Setter.Value><ControlTemplate TargetType="CheckBox">
      <StackPanel Orientation="Horizontal" Background="Transparent">
-      <Border x:Name="Outline" Width="17" Height="17" BorderBrush="#819AC2" BorderThickness="1.3" CornerRadius="3" Background="{DynamicResource Surface}" VerticalAlignment="Center">
+      <Border x:Name="Outline" Width="17" Height="17" BorderBrush="#819AC2" BorderThickness="1.3" CornerRadius="2" Background="{DynamicResource Surface}" VerticalAlignment="Center">
        <Path x:Name="Mark" Data="M 1,4 L 5,8 12,1" Stroke="White" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="11" Height="8" Stretch="Uniform" Visibility="Collapsed"/>
       </Border>
       <ContentPresenter x:Name="Label" VerticalAlignment="Center" Margin="7,0,0,0"/>
@@ -231,9 +226,7 @@
     </ControlTemplate></Setter.Value>
    </Setter>
   </Style>
-  <LinearGradientBrush x:Key="CreateCardFill" StartPoint="0,0" EndPoint="1,1">
-   <GradientStop Color="#FBFDFF" Offset="0"/><GradientStop Color="#EAF2FE" Offset="1"/>
-  </LinearGradientBrush>
+  <SolidColorBrush x:Key="CreateCardFill" Color="#FFFFFF"/>
   <Geometry x:Key="CreateArchiveIcon">M 4,1 H 15 L 21,7 V 23 H 4 Z M 15,1 V 7 H 21 M 9,2 V 12 M 9,15 V 19</Geometry>
   <Geometry x:Key="CreateSettingsIcon">M 1,4 H 7 M 12,4 H 23 M 1,12 H 15 M 20,12 H 23 M 1,20 H 3 M 8,20 H 23 M 12,4 A 2.5,2.5 0 1 1 7,4 A 2.5,2.5 0 1 1 12,4 M 20,12 A 2.5,2.5 0 1 1 15,12 A 2.5,2.5 0 1 1 20,12 M 8,20 A 2.5,2.5 0 1 1 3,20 A 2.5,2.5 0 1 1 8,20</Geometry>
   <Geometry x:Key="CreateLevelIcon">M 1,10 A 6,6 0 1 1 13,10 M 7,10 L 10,5</Geometry>
@@ -247,7 +240,7 @@
    <Setter Property="Template">
     <Setter.Value>
      <ControlTemplate TargetType="ListBoxItem">
-      <Border x:Name="Tile" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="10">
+      <Border x:Name="Tile" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="2">
        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
         <Path Data="{StaticResource CreateArchiveIcon}" Width="23" Height="23" Margin="0,0,6,0" Stroke="#096BFF"
               StrokeThickness="2" StrokeLineJoin="Round" Stretch="Uniform" VerticalAlignment="Center" x:Name="Icon"/>
@@ -285,7 +278,7 @@
    <Setter Property="Background" Value="{DynamicResource Surface}"/>
    <Setter Property="BorderBrush" Value="#F8FBFF"/>
    <Setter Property="Padding" Value="0"/>
-   <Setter Property="CornerRadius" Value="6"/>
+   <Setter Property="CornerRadius" Value="2"/>
 
   </Style>
   <Style x:Key="CreateSettingsHeading" TargetType="TextBlock" BasedOn="{StaticResource WorkspaceHeading}">
@@ -323,7 +316,7 @@
    <Setter Property="BorderBrush" Value="#78CBFF"/><Setter Property="BorderThickness" Value="1"/>
    <Setter Property="Height" Value="40"/><Setter Property="FontSize" Value="16"/>
    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-    <Border x:Name="Outline" CornerRadius="17" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+    <Border x:Name="Outline" CornerRadius="2" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
     </Border>
     <ControlTemplate.Triggers>
@@ -341,9 +334,9 @@
   <Style x:Key="CreateSourceAction" TargetType="Button" BasedOn="{StaticResource WorkspaceSecondary}">
    <Setter Property="Height" Value="40"/><Setter Property="FontSize" Value="16"/><Setter Property="Padding" Value="10,3"/>
    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-    <Border x:Name="ActionChrome" CornerRadius="9" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+    <Border x:Name="ActionChrome" CornerRadius="2" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
      <Grid>
-      <Border x:Name="Interaction" CornerRadius="8" IsHitTestVisible="False"/>
+      <Border x:Name="Interaction" CornerRadius="2" IsHitTestVisible="False"/>
       <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
      </Grid>
     </Border>
@@ -373,58 +366,55 @@
      <Setter Property="Padding" Value="0"/>
     </Style>
  </Window.Resources>
- <shell:WindowChrome.WindowChrome><shell:WindowChrome CaptionHeight="54" CornerRadius="14" GlassFrameThickness="0" ResizeBorderThickness="6"/></shell:WindowChrome.WindowChrome>
+ <shell:WindowChrome.WindowChrome><shell:WindowChrome CaptionHeight="36" CornerRadius="2" GlassFrameThickness="0" ResizeBorderThickness="6"/></shell:WindowChrome.WindowChrome>
  <Border x:Name="WindowFrame" BorderBrush="{DynamicResource Line}" Background="{DynamicResource WorkspaceCanvas}" ClipToBounds="True">
   <Border.Style>
    <Style TargetType="Border">
     <Setter Property="BorderThickness" Value="1"/>
-    <Setter Property="CornerRadius" Value="6"/>
+    <Setter Property="CornerRadius" Value="2"/>
     <Style.Triggers>
      <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Maximized">
       <Setter Property="BorderThickness" Value="0"/>
-      <Setter Property="CornerRadius" Value="6"/>
+      <Setter Property="CornerRadius" Value="2"/>
      </DataTrigger>
     </Style.Triggers>
    </Style>
   </Border.Style>
  <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-  <Grid x:Name="MainTitleBar" Height="54" Background="Transparent">
-   <Canvas x:Name="MainTitleBrand" Width="310" Height="47" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" TextElement.Foreground="#0A1333">
-     <Image x:Name="MainTitleLogo" Source="../Assets/MainMark.png" Canvas.Left="33" Canvas.Top="10.5" Width="41" Height="35.7" RenderOptions.BitmapScalingMode="HighQuality"/>
-     <TextBlock x:Name="MainTitleName" Text="DIMZIP" Canvas.Left="81" Canvas.Top="10" FontSize="23" FontWeight="Bold"/>
-     <Rectangle Canvas.Left="181" Canvas.Top="19" Width="1" Height="16" Fill="#9AC4F9"/>
-     <TextBlock x:Name="MainTitleTagline" Text="압축 · 해제 · 암호화" Canvas.Left="194" Canvas.Top="18" FontSize="12" FontWeight="SemiBold"/>
+  <Grid x:Name="MainTitleBar" Height="36" Background="Transparent">
+   <Canvas x:Name="MainTitleBrand" Width="310" Height="47" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" TextElement.Foreground="{DynamicResource Ink}">
+     <Image x:Name="MainTitleLogo" Source="../Assets/MainMark.png" Canvas.Left="12" Canvas.Top="8" Width="20" Height="20" RenderOptions.BitmapScalingMode="HighQuality"/>
+     <TextBlock x:Name="MainTitleName" Text="DIMZIP" Canvas.Left="40" Canvas.Top="9" FontSize="13" FontWeight="Normal"/>
    </Canvas>
-   <Canvas x:Name="MainTitleControls" Width="190" Height="47" HorizontalAlignment="Right" VerticalAlignment="Top" TextElement.Foreground="#0A1333">
-      <Button x:Name="WorkspaceSettingsButton" Canvas.Left="2" Canvas.Top="5" Width="33" Height="38" Style="{StaticResource MainTitleButton}" Background="Transparent" Click="Settings_Click" AutomationProperties.Name="설정" shell:WindowChrome.IsHitTestVisibleInChrome="True"><TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="17"/></Button>
-     <Rectangle Canvas.Left="38" Canvas.Top="16" Width="1" Height="16" Fill="#9AC4F9"/>
-      <Button x:Name="MainHelpButton" Canvas.Left="42" Canvas.Top="5" Width="33" Height="38" Style="{StaticResource MainTitleButton}" Background="Transparent" Click="Help_Click" AutomationProperties.Name="도움말" shell:WindowChrome.IsHitTestVisibleInChrome="True"><Grid Width="16" Height="16"><Ellipse Stroke="#0C1630" StrokeThickness="1.4"/><TextBlock Text="?" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid></Button>
-     <Rectangle Canvas.Left="77" Canvas.Top="16" Width="1" Height="16" Fill="#9AC4F9"/>
-      <Button x:Name="MainMinimizeButton" Canvas.Left="80" Canvas.Top="5" Width="33" Height="38" Style="{StaticResource MainTitleButton}" Background="Transparent" Click="Minimize_Click" AutomationProperties.Name="최소화" shell:WindowChrome.IsHitTestVisibleInChrome="True"><Path Data="M 0,0 H 11" Stroke="#0C1630" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Button>
-      <Button x:Name="MainMaximizeButton" Canvas.Left="113" Canvas.Top="5" Width="33" Height="38" Style="{StaticResource MainTitleButton}" Background="Transparent" Click="Maximize_Click" AutomationProperties.Name="최대화 또는 복원" shell:WindowChrome.IsHitTestVisibleInChrome="True"><Path Data="M 0,0 H 11 V 11 H 0 Z" Stroke="#0C1630" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Button>
-      <Button x:Name="MainCloseButton" Canvas.Left="147" Canvas.Top="5" Width="33" Height="38" Style="{StaticResource MainTitleButton}" Background="Transparent" Click="Close_Click" AutomationProperties.Name="닫기" shell:WindowChrome.IsHitTestVisibleInChrome="True"><Path Data="M 0,0 L 10,10 M 10,0 L 0,10" Stroke="#0C1630" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Button>
+   <Canvas x:Name="MainTitleControls" Width="190" Height="47" HorizontalAlignment="Right" VerticalAlignment="Top" TextElement.Foreground="{DynamicResource Ink}">
+      <Button x:Name="WorkspaceSettingsButton" Canvas.Left="2" Canvas.Top="0" Width="33" Height="34" Style="{StaticResource MainTitleButton}" Background="Transparent" Click="Settings_Click" AutomationProperties.Name="설정" shell:WindowChrome.IsHitTestVisibleInChrome="True"><TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="17"/></Button>
+     <Rectangle Canvas.Left="38" Canvas.Top="10" Width="1" Height="14" Fill="#9AC4F9"/>
+      <Button x:Name="MainHelpButton" Canvas.Left="42" Canvas.Top="0" Width="33" Height="34" Style="{StaticResource MainTitleButton}" Background="Transparent" Click="Help_Click" AutomationProperties.Name="도움말" shell:WindowChrome.IsHitTestVisibleInChrome="True"><Grid Width="16" Height="16"><Ellipse Stroke="#0C1630" StrokeThickness="1.4"/><TextBlock Text="?" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid></Button>
+     <Rectangle Canvas.Left="77" Canvas.Top="10" Width="1" Height="14" Fill="#9AC4F9"/>
+      <Button x:Name="MainMinimizeButton" Canvas.Left="80" Canvas.Top="0" Width="33" Height="34" Style="{StaticResource MainTitleButton}" Background="Transparent" Click="Minimize_Click" AutomationProperties.Name="최소화" shell:WindowChrome.IsHitTestVisibleInChrome="True"><Path Data="M 0,0 H 11" Stroke="#0C1630" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Button>
+      <Button x:Name="MainMaximizeButton" Canvas.Left="113" Canvas.Top="0" Width="33" Height="34" Style="{StaticResource MainTitleButton}" Background="Transparent" Click="Maximize_Click" AutomationProperties.Name="최대화 또는 복원" shell:WindowChrome.IsHitTestVisibleInChrome="True"><Path Data="M 0,0 H 11 V 11 H 0 Z" Stroke="#0C1630" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Button>
+      <Button x:Name="MainCloseButton" Canvas.Left="147" Canvas.Top="0" Width="33" Height="34" Style="{StaticResource MainTitleButton}" Background="Transparent" Click="Close_Click" AutomationProperties.Name="닫기" shell:WindowChrome.IsHitTestVisibleInChrome="True"><Path Data="M 0,0 L 10,10 M 10,0 L 0,10" Stroke="#0C1630" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Button>
    </Canvas>
   </Grid>
   <Grid Grid.Row="1">
   <Grid.ColumnDefinitions><ColumnDefinition Width="73*"/><ColumnDefinition Width="27*"/></Grid.ColumnDefinitions>
   <Border x:Name="WorkspaceToolbar" shell:WindowChrome.IsHitTestVisibleInChrome="True">
    <Border.Style><Style TargetType="Border"><Setter Property="Margin" Value="25,14,25,23"/><Setter Property="Grid.ColumnSpan" Value="2"/><Style.Triggers>
-    <DataTrigger Binding="{Binding Active}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
     <DataTrigger Binding="{Binding CreatingArchive}" Value="True">
      <Setter Property="Background" Value="{DynamicResource Surface}"/>
      <Setter Property="BorderBrush" Value="White"/><Setter Property="BorderThickness" Value="1"/>
-     <Setter Property="CornerRadius" Value="6"/>
+     <Setter Property="CornerRadius" Value="2"/>
 
     </DataTrigger>
-    <DataTrigger Binding="{Binding Tag, ElementName=WindowFrame}" Value="Compact"><Setter Property="Margin" Value="25,5,25,8"/></DataTrigger>
+    <DataTrigger Binding="{Binding Tag, ElementName=WindowFrame}" Value="Compact"><Setter Property="Margin" Value="8,4,8,6"/></DataTrigger>
     <MultiDataTrigger>
      <MultiDataTrigger.Conditions><Condition Binding="{Binding CreatingArchive}" Value="True"/><Condition Binding="{Binding Tag, ElementName=CreateExplorerPanel}" Value="{x:Null}"/></MultiDataTrigger.Conditions>
-     <Setter Property="Margin" Value="43,16,42,31"/><Setter Property="CornerRadius" Value="6"/>
+     <Setter Property="Margin" Value="43,16,42,31"/><Setter Property="CornerRadius" Value="2"/>
     </MultiDataTrigger>
     <DataTrigger Binding="{Binding Visibility, ElementName=ExtractWorkspacePanel}" Value="Visible">
      <Setter Property="Background" Value="{DynamicResource Surface}"/>
      <Setter Property="BorderBrush" Value="#F8FBFF"/><Setter Property="BorderThickness" Value="1"/>
-     <Setter Property="CornerRadius" Value="6"/>
+     <Setter Property="CornerRadius" Value="2"/>
 
     </DataTrigger>
     <MultiDataTrigger>
@@ -432,7 +422,7 @@
       <Condition Binding="{Binding Visibility, ElementName=ExtractWorkspacePanel}" Value="Visible"/>
       <Condition Binding="{Binding Tag, ElementName=ExtractWorkspacePanel}" Value="{x:Null}"/>
      </MultiDataTrigger.Conditions>
-     <Setter Property="Grid.ColumnSpan" Value="1"/><Setter Property="Margin" Value="40,15,0,29"/><Setter Property="CornerRadius" Value="6"/>
+     <Setter Property="Grid.ColumnSpan" Value="1"/><Setter Property="Margin" Value="40,15,0,29"/><Setter Property="CornerRadius" Value="2"/>
     </MultiDataTrigger>
     <DataTrigger Binding="{Binding Visibility, ElementName=ArchiveExplorerPanel}" Value="Visible"><Setter Property="Margin" Value="12,5,12,3"/></DataTrigger>
    </Style.Triggers></Style></Border.Style>
@@ -474,26 +464,34 @@
   <Grid x:Name="MainWorkspaceContent" Grid.Row="2">
   <Grid x:Name="EmptyState" Background="{DynamicResource Surface}">
    <Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Active}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Grid.Style>
-   <StackPanel MaxWidth="560" Margin="32" VerticalAlignment="Center">
-    <TextBlock Text="파일을 압축하고, 간편하게 풀어보세요." FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap"/>
-    <TextBlock Text="압축 파일이나 폴더를 이 창에 끌어다 놓아도 됩니다." Foreground="{DynamicResource Muted}" Margin="0,12,0,28" TextWrapping="Wrap"/>
-    <UniformGrid Columns="2" IsEnabled="{Binding Idle}">
-     <Button Click="Open_Click" Style="{StaticResource PrimaryButton}" MinHeight="64" Margin="0,0,6,0" ToolTip="압축 파일 열기 (Ctrl+O)"><StackPanel Orientation="Horizontal"><Path Data="{StaticResource WorkspaceFolder}" Style="{StaticResource WorkspaceActionIcon}" Stroke="White"/><TextBlock Text="압축 파일 열기" VerticalAlignment="Center"/></StackPanel></Button>
-     <Button Click="Create_Click" Style="{StaticResource SecondaryButton}" MinHeight="64" Margin="6,0,0,0"><StackPanel Orientation="Horizontal"><Path Data="{StaticResource WorkspaceFileAdd}" Style="{StaticResource WorkspaceActionIcon}"/><TextBlock Text="새 압축 만들기" VerticalAlignment="Center"/></StackPanel></Button>
-    </UniformGrid>
-    <WrapPanel Margin="0,20,0,0" IsEnabled="{Binding Idle}">
-     <Button Content="최근 파일" Click="Recent_Click" Style="{StaticResource WorkspaceSecondary}" Margin="0,0,8,0"/>
-     <Button Content="즐겨찾기" Click="Favorites_Click" Style="{StaticResource WorkspaceSecondary}" Margin="0,0,8,0"/>
-     <Button Content="복구키 관리" Click="RecoveryManager_Click" Style="{StaticResource WorkspaceSecondary}"/>
+   <Grid Margin="8,0,8,8">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <WrapPanel Margin="0,0,0,6" IsEnabled="{Binding Idle}">
+     <Button x:Name="StartOpenButton" Content="열기…" Click="Open_Click" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0" ToolTip="압축 파일 열기 (Ctrl+O)"/>
+     <Button x:Name="StartCreateButton" Content="새 압축…" Click="Create_Click" Style="{StaticResource SecondaryButton}" Margin="0,0,16,0"/>
+     <Button Content="최근 파일" Click="Recent_Click" Padding="8,5"/>
+     <Button Content="즐겨찾기" Click="Favorites_Click" Padding="8,5"/>
     </WrapPanel>
-   </StackPanel>
+    <Border Grid.Row="1" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+     <Grid>
+      <Grid.RowDefinitions><RowDefinition Height="28"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+      <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="10,4">
+       <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/><ColumnDefinition Width="140"/></Grid.ColumnDefinitions>
+        <TextBlock Text="이름"/><TextBlock Grid.Column="1" Text="크기"/><TextBlock Grid.Column="2" Text="수정 날짜"/>
+       </Grid>
+      </Border>
+      <TextBlock Grid.Row="1" Text="압축 파일을 열거나 파일을 끌어 놓으세요." Foreground="{DynamicResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" Margin="20"/>
+     </Grid>
+    </Border>
+    <TextBlock Grid.Row="2" Text="준비" Foreground="{DynamicResource Muted}" Margin="2,6,0,0" FontSize="12"/>
+   </Grid>
   </Grid>
    <Grid x:Name="ExtractWorkspacePanel" Visibility="Collapsed">
     <Grid.Resources>
      <Style x:Key="ExtractCard" TargetType="Border" BasedOn="{StaticResource WorkspaceCard}">
       <Setter Property="Background" Value="{DynamicResource Surface}"/>
       <Setter Property="BorderBrush" Value="#F8FBFF"/>
-      <Setter Property="CornerRadius" Value="6"/>
+      <Setter Property="CornerRadius" Value="2"/>
       <Setter Property="Padding" Value="0"/>
 
      </Style>
@@ -567,7 +565,7 @@
          </Style></Grid.Style>
          <Path Data="M 4,1 H 14 L 22,9 V 22 H 4 Z M 14,1 V 9 H 22" Style="{StaticResource WorkspaceIcon}"
                Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Grid}}" Height="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=Grid}}" StrokeThickness="3.5" VerticalAlignment="Top" Margin="0,0,0,13"/>
-         <Border Background="{StaticResource ExtractBlueFill}" CornerRadius="7" Padding="3,2" VerticalAlignment="Bottom">
+         <Border Background="{StaticResource ExtractBlueFill}" CornerRadius="2" Padding="3,2" VerticalAlignment="Bottom">
           <TextBlock Text="{Binding Active.FileFormat}" Foreground="White" FontWeight="Bold" TextAlignment="Center" TextTrimming="CharacterEllipsis"/>
          </Border>
         </Grid>
@@ -580,7 +578,7 @@
         </TextBlock>
         <DockPanel Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Margin="0,4,8,0">
          <Border Background="{DynamicResource ButtonSelectedFill}" BorderBrush="{DynamicResource Line}" BorderThickness="1"
-                 CornerRadius="9" Padding="7,3" Margin="0,0,8,0" Visibility="{Binding Active.HasSplitInfo, Converter={StaticResource VisibleWhenTrue}}">
+                 CornerRadius="2" Padding="7,3" Margin="0,0,8,0" Visibility="{Binding Active.HasSplitInfo, Converter={StaticResource VisibleWhenTrue}}">
           <StackPanel Orientation="Horizontal">
            <Path Data="{StaticResource WorkspaceLayers}" Style="{StaticResource WorkspaceIcon}" Width="16" Height="16" Margin="0,0,5,0"/>
            <TextBlock Text="분할 압축" Foreground="{DynamicResource ButtonSelectedInk}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
@@ -694,7 +692,7 @@
                 </Style.Triggers></Style></TextBlock.Style>
                </TextBlock>
                <Image Source="{StaticResource FolderIcon}" Visibility="{Binding Entry.Item.IsDirectory, Converter={StaticResource VisibleWhenTrue}}"/>
-               <Border Background="{Binding Entry.BadgeFill}" CornerRadius="5" Visibility="{Binding Entry.HasFileBadge, Converter={StaticResource VisibleWhenTrue}}">
+               <Border Background="{Binding Entry.BadgeFill}" CornerRadius="2" Visibility="{Binding Entry.HasFileBadge, Converter={StaticResource VisibleWhenTrue}}">
                 <Viewbox StretchDirection="DownOnly" Margin="3,2">
                  <TextBlock Text="{Binding Entry.BadgeText}" Foreground="White" FontSize="13" FontWeight="Bold"/>
                 </Viewbox>
@@ -777,7 +775,7 @@
            <Path Data="{StaticResource CreateSettingsIcon}" Style="{StaticResource ExtractLargeIcon}"/>
            <TextBlock Text="분할 압축 정보" Style="{StaticResource ExtractHeading}"/>
           </StackPanel>
-          <Border CornerRadius="8" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+          <Border CornerRadius="2" BorderBrush="{DynamicResource Line}" BorderThickness="1">
            <StackPanel>
             <Border Style="{StaticResource ExtractInfoRow}">
              <DockPanel><TextBlock Text="전체 파일" Style="{StaticResource ExtractPieceLabel}"/><TextBlock Text="{Binding Active.SplitTotalText}" TextWrapping="Wrap"/></DockPanel>
@@ -797,7 +795,7 @@
             </Border>
            </StackPanel>
           </Border>
-          <Border Background="#FEECED" BorderBrush="#F4C1C7" BorderThickness="1" CornerRadius="12" Margin="0,12,0,0" Padding="10,7"
+          <Border Background="#FEECED" BorderBrush="#F4C1C7" BorderThickness="1" CornerRadius="2" Margin="0,12,0,0" Padding="10,7"
                   Visibility="{Binding Active.IsIncompleteSplit, Converter={StaticResource VisibleWhenTrue}}">
            <DockPanel>
             <Button x:Name="ExtractSplitFindButton" Click="ExtractSplitFind_Click" Padding="7,3"
@@ -813,7 +811,7 @@
              <StackPanel Orientation="Horizontal"><Path Data="{StaticResource WorkspaceFolder}" Style="{StaticResource ExtractLargeIcon}"/><TextBlock Text="파일 찾기" VerticalAlignment="Center"/></StackPanel>
             </Button>
             <DockPanel VerticalAlignment="Center">
-             <Border Background="#D61922" CornerRadius="10" Width="20" Height="20" Margin="0,0,8,0" VerticalAlignment="Center">
+             <Border Background="#D61922" CornerRadius="2" Width="20" Height="20" Margin="0,0,8,0" VerticalAlignment="Center">
               <TextBlock Text="!" FontSize="13" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
              </Border>
              <TextBlock Text="누락된 분할 파일이 있습니다." Foreground="{DynamicResource ButtonDangerInk}" FontWeight="SemiBold"
@@ -870,7 +868,7 @@
          <Setter Property="Height" Value="80"/>
          <Setter Property="FontSize" Value="16"/>
          <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-          <Border x:Name="Outline" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="17">
+          <Border x:Name="Outline" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="2">
            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
           </Border>
           <ControlTemplate.Triggers>
@@ -920,7 +918,7 @@
     </StackPanel>
     <Grid Grid.Row="1" Margin="12,2"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="186"/></Grid.ColumnDefinitions>
      <StackPanel Orientation="Horizontal" IsEnabled="{Binding Idle}"><ToggleButton x:Name="ArchiveFoldersToggle" Content="폴더" IsChecked="True" Margin="0,0,4,0" Padding="8,3" AutomationProperties.Name="압축 내부 폴더 트리" ToolTip="폴더 트리 표시 또는 숨기기"/><Button Content="←" Click="Back_Click" ToolTip="뒤로 (Alt+왼쪽)"/><Button Content="→" Click="Forward_Click" ToolTip="앞으로 (Alt+오른쪽)"/><Button Content="↑" Click="Up_Click" ToolTip="상위 폴더"/></StackPanel>
-     <Border Grid.Column="1" CornerRadius="5" BorderBrush="{DynamicResource Line}" BorderThickness="1" Margin="6,0,8,0" Padding="8,0" ToolTip="{Binding Active.FilePath}"><TextBlock Text="{Binding Active.Breadcrumb}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontSize="12"/></Border>
+     <Border Grid.Column="1" CornerRadius="2" BorderBrush="{DynamicResource Line}" BorderThickness="1" Margin="6,0,8,0" Padding="8,0" ToolTip="{Binding Active.FilePath}"><TextBlock Text="{Binding Active.Breadcrumb}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontSize="12"/></Border>
      <TextBox x:Name="ArchiveSearch" IsEnabled="{Binding HasArchive}" Grid.Column="2" Text="{Binding Active.Search, UpdateSourceTrigger=PropertyChanged}" ToolTip="압축 내부 검색" AutomationProperties.Name="압축 내부 검색"/>
      <TextBlock Grid.Column="2" Text="⌕  압축 내부 검색" Foreground="{DynamicResource Muted}" Margin="12,0" VerticalAlignment="Center" IsHitTestVisible="False"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Active.Search}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
     </Grid>
@@ -994,7 +992,7 @@
     <TextBlock Text="표시할 항목이 없습니다." Foreground="{DynamicResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Active.Rows.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
      </Grid>
     </DockPanel>
-    <Border x:Name="InlineExtractPanel" Grid.Row="3" Visibility="Collapsed" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="9" Margin="12,0,12,8" Padding="14,10">
+    <Border x:Name="InlineExtractPanel" Grid.Row="3" Visibility="Collapsed" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="2" Margin="12,0,12,8" Padding="14,10">
      <Grid>
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <DockPanel Margin="0,0,0,8">
@@ -1080,7 +1078,7 @@
        <StackPanel Orientation="Horizontal" Margin="0,0,8,4" VerticalAlignment="Center">
         <Path Data="{StaticResource WorkspaceLayers}" Style="{StaticResource WorkspaceIcon}" Width="26" Height="26" Margin="0,0,8,0"/>
         <TextBlock Text="압축할 항목" Style="{StaticResource CreateSettingsHeading}"/>
-        <Border Margin="9,0,0,0" Padding="8,3" CornerRadius="13" VerticalAlignment="Center" Background="{DynamicResource Selection}">
+        <Border Margin="9,0,0,0" Padding="8,3" CornerRadius="2" VerticalAlignment="Center" Background="{DynamicResource Selection}">
          <TextBlock x:Name="CreateSummaryCount" FontWeight="SemiBold" Foreground="{DynamicResource ButtonSelectedInk}"/>
         </Border>
        </StackPanel>
@@ -1135,7 +1133,7 @@
               </Style.Triggers></Style></TextBlock.Style>
              </TextBlock>
              <Image Source="{StaticResource FolderIcon}" Visibility="{Binding IsDirectory, Converter={StaticResource VisibleWhenTrue}}"/>
-             <Border Background="{Binding BadgeFill}" CornerRadius="5" Visibility="{Binding HasFileBadge, Converter={StaticResource VisibleWhenTrue}}">
+             <Border Background="{Binding BadgeFill}" CornerRadius="2" Visibility="{Binding HasFileBadge, Converter={StaticResource VisibleWhenTrue}}">
               <Viewbox StretchDirection="DownOnly" Margin="3,2"><TextBlock Text="{Binding BadgeText}" Foreground="White" FontSize="14" FontWeight="Bold"/></Viewbox>
              </Border>
             </Grid>

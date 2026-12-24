@@ -1,20 +1,18 @@
 <Application x:Class="Dimzip.Desktop.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Application.Resources>
-    <LinearGradientBrush x:Key="WorkspaceCanvas" StartPoint="0,0" EndPoint="1,1">
-      <GradientStop Color="#E6EFFC" Offset="0"/><GradientStop Color="#F7FAFF" Offset=".55"/><GradientStop Color="#DFEBFC" Offset="1"/>
-    </LinearGradientBrush>
-    <SolidColorBrush x:Key="Surface" Color="#F8FBFF"/>
-    <SolidColorBrush x:Key="Panel" Color="#ECF4FF"/>
-    <SolidColorBrush x:Key="Ink" Color="#101D32"/>
-    <SolidColorBrush x:Key="Muted" Color="#526889"/>
-    <SolidColorBrush x:Key="Line" Color="#CADAF0"/>
-    <SolidColorBrush x:Key="Accent" Color="#078FA4"/>
-    <SolidColorBrush x:Key="Selection" Color="#CFE5FF"/>
-    <SolidColorBrush x:Key="ButtonPrimaryFill" Color="#194FA9"/>
+    <SolidColorBrush x:Key="WorkspaceCanvas" Color="#F0F0F0"/>
+    <SolidColorBrush x:Key="Surface" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="Panel" Color="#F0F0F0"/>
+    <SolidColorBrush x:Key="Ink" Color="#202020"/>
+    <SolidColorBrush x:Key="Muted" Color="#666666"/>
+    <SolidColorBrush x:Key="Line" Color="#C5C5C5"/>
+    <SolidColorBrush x:Key="Accent" Color="#0078D4"/>
+    <SolidColorBrush x:Key="Selection" Color="#D9EAF7"/>
+    <SolidColorBrush x:Key="ButtonPrimaryFill" Color="#0067B8"/>
     <SolidColorBrush x:Key="ButtonHover" Color="#120C365E"/>
     <SolidColorBrush x:Key="ButtonPressed" Color="#250C365E"/>
-    <SolidColorBrush x:Key="ButtonSelectedFill" Color="#E0EBFA"/>
-    <SolidColorBrush x:Key="ButtonSelectedInk" Color="#17447D"/>
+    <SolidColorBrush x:Key="ButtonSelectedFill" Color="#E5F1FB"/>
+    <SolidColorBrush x:Key="ButtonSelectedInk" Color="#17476B"/>
     <SolidColorBrush x:Key="ButtonDangerInk" Color="#AB3F47"/>
     <Style x:Key="KeyboardFocusHighlight" TargetType="Control">
       <Setter Property="Template">
@@ -56,17 +54,17 @@
     </DrawingGroup></DrawingImage.Drawing></DrawingImage>
     <Style TargetType="Button">
       <Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Background" Value="Transparent"/>
-      <Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="12,8"/>
+      <Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="10,5"/>
       <Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="VerticalContentAlignment" Value="Center"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusHighlight}"/>
-      <Setter Property="Cursor" Value="Hand"/><Setter Property="FontSize" Value="14"/>
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="FontSize" Value="13"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <Grid x:Name="Chrome">
-              <Border CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+              <Border CornerRadius="2" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
                 <Grid>
-                  <Border x:Name="Interaction" CornerRadius="8" IsHitTestVisible="False"/>
+                  <Border x:Name="Interaction" CornerRadius="2" IsHitTestVisible="False"/>
                   <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                     VerticalAlignment="{TemplateBinding VerticalContentAlignment}" RecognizesAccessKey="True"/>
                 </Grid>
@@ -89,12 +87,12 @@
       <Setter Property="Background" Value="{DynamicResource Surface}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
       <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="FontWeight" Value="Normal"/>
     </Style>
     <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
       <Setter Property="Background" Value="{StaticResource ButtonPrimaryFill}"/>
       <Setter Property="Foreground" Value="White"/>
-      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="FontWeight" Value="Normal"/>
     </Style>
     <ControlTemplate x:Key="TextEntryTemplate" TargetType="Control">
       <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
@@ -133,7 +131,7 @@
         <Setter.Value>
           <ControlTemplate TargetType="ToggleButton">
             <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5">
+                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="2">
               <Grid>
                 <Rectangle x:Name="Interaction" RadiusX="5" RadiusY="5" IsHitTestVisible="False"/>
                 <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
@@ -228,7 +226,7 @@
         </Trigger>
       </Style.Triggers>
     </Style>
-    <Style TargetType="DataGridColumnHeader"><Setter Property="Background" Value="{DynamicResource Panel}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Padding" Value="16,10"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="BorderThickness" Value="0,0,1,1"/></Style>
+    <Style TargetType="DataGridColumnHeader"><Setter Property="Background" Value="{DynamicResource Panel}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Padding" Value="16,10"/><Setter Property="FontWeight" Value="Normal"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="BorderThickness" Value="0,0,1,1"/></Style>
     <Style TargetType="DataGridCell"><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="16,7"/><Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusHighlight}"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="DataGridCell"><Border Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}"><ContentPresenter VerticalAlignment="Center"/></Border></ControlTemplate></Setter.Value></Setter></Style>
   </Application.Resources>
 </Application>

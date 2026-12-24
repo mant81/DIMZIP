@@ -57,7 +57,7 @@ internal static class Program
             var archiveSearch=(TextBox)window.FindName("ArchiveSearch");
             var extractTree=(TreeView)window.FindName("ExtractContentsTree");
             var archiveBrowser=extractTree.ContextMenu.Items.OfType<MenuItem>().Single();
-            var titleElements=new[]{"MainTitleBar","MainTitleLogo","MainTitleName","MainTitleTagline","MainTitleControls"}
+            var titleElements=new[]{"MainTitleBar","MainTitleLogo","MainTitleName","MainTitleControls"}
                 .Select(name=>(FrameworkElement)window.FindName(name)).ToArray();
             var titleButtons=new[]{"WorkspaceSettingsButton","MainHelpButton","MainMinimizeButton","MainMaximizeButton","MainCloseButton"}
                 .Select(name=>(Button)window.FindName(name)).ToArray();
@@ -87,7 +87,7 @@ internal static class Program
             }
             Check(vm.Active==null && grid.Items.Count==0 && app.Windows.OfType<MainWindow>().Count()==1,
                 "Startup has one workspace with no injected files or tabs");
-            if(!empty.IsVisible || !window.AllowDrop || toolbar.IsVisible || !startOpen.IsVisible || !startCreate.IsVisible || archiveStatus.IsVisible)
+            if(!empty.IsVisible || !window.AllowDrop || !toolbar.IsVisible || !startOpen.IsVisible || !startCreate.IsVisible || archiveStatus.IsVisible)
                 throw new Exception($"Startup visibility mismatch: window={window.IsVisible}, home={empty.IsVisible}, drop={window.AllowDrop}, toolbar={toolbar.IsVisible}, open={startOpen.IsVisible}, create={startCreate.IsVisible}, status={archiveStatus.IsVisible}");
             Check(true,"Startup offers open and create actions with file drop support");
             Check(!quickOptions.IsVisible && !test.IsEnabled && !archiveSearch.IsEnabled,"Archive commands are disabled without a real archive");
@@ -830,7 +830,7 @@ internal static class Program
             more.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump();
             var close=more.ContextMenu.Items.OfType<MenuItem>().Single(item=>Equals(item.Header,"현재 작업 닫기"));
             close.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); more.ContextMenu.IsOpen=false; Pump();
-            Check(vm.Active==null && empty.IsVisible && startOpen.IsVisible && startCreate.IsVisible && !toolbar.IsVisible,"Closing the active workspace restores the start actions and file drop support");
+            Check(vm.Active==null && empty.IsVisible && startOpen.IsVisible && startCreate.IsVisible && toolbar.IsVisible,"Closing the active workspace restores the start actions and file drop support");
             window.Width=800; window.Height=560; Pump(); window.UpdateLayout(); Render(window,Path.Combine(Path.GetDirectoryName(output)!,"main-window-small.png"));
             Check(empty.IsVisible && empty.ActualWidth>0,"Empty start screen remains usable at small size");
             window.Width=760; window.Height=520; Await(window.ProcessArgumentsAsync(["--create",readme])); Pump(); window.UpdateLayout();
