@@ -130,10 +130,10 @@ public partial class MainWindow : Window
 
     private void UpdateWorkspaceDensity()
     {
-        WindowFrame.Tag = ActualHeight < 810 ? "Compact" : null;
-        CreateExplorerPanel.Tag = ActualHeight < 760 || ActualWidth < 1100 ? "Compact" : null;
+        WindowFrame.Tag = "Compact";
+        CreateExplorerPanel.Tag = "Compact";
         CreateSourcesPanel.Tag = ActualWidth < 760 ? "Narrow" : null;
-        ExtractWorkspacePanel.Tag = ActualHeight < 650 || ActualWidth < 1100 ? "Compact" : null;
+        ExtractWorkspacePanel.Tag = "Compact";
     }
 
     private void UpdateWindowFramePadding()
@@ -144,14 +144,6 @@ public partial class MainWindow : Window
 
         if (WindowFrame.Padding != padding)
             WindowFrame.Padding = padding;
-    }
-
-    private void Home_SizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        if (e.NewSize.Height <= 0) return;
-        var displayHeight = Math.Min(e.NewSize.Height, HomeBody.MaxHeight);
-        var layoutWidth = e.NewSize.Width * HomeContent.Height / displayHeight;
-        HomeContent.Width = Math.Max(900, layoutWidth);
     }
 
     private void AttachTab(ArchiveTabViewModel tab)

@@ -81,3 +81,5 @@
 - [프로그램 제거 또는 변경의 이름과 게시자](00_project/working_history/2026-12-16-programs-and-features-metadata.md)
 
 - [.NET Framework 4.8.1 전환과 TAR 호환성](00_project/working_history/2026-12-23-net481.md)
+
+[간결한 UI 개선 결과](00_project/working_history/simple-ui.md)
