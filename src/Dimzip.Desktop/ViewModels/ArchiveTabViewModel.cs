@@ -112,7 +112,8 @@ public sealed class ArchiveTabViewModel : Observable
     }
     public CreateDraftState Draft { get; } = new();
     public string Title => IsCreateDraft ? "새 압축" : Path.GetFileName(FilePath);
-    public bool CanModify => !IsIncompleteSplit && Path.GetExtension(FilePath).Equals(".zip",StringComparison.OrdinalIgnoreCase)
+    public bool IsSevenZip { get; set; }
+    public bool CanModify => !IsSevenZip && !IsIncompleteSplit && Path.GetExtension(FilePath).Equals(".zip",StringComparison.OrdinalIgnoreCase)
         && !File.Exists(Path.ChangeExtension(FilePath,".z01"));
     private List<ArchiveItem> items = [];
     private Dictionary<string,ArchiveFolderNode> folders = new(StringComparer.Ordinal);
@@ -138,7 +139,7 @@ public sealed class ArchiveTabViewModel : Observable
         || System.Text.RegularExpressions.Regex.IsMatch(FilePath,@"\.part0*1\.rar$",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
     public bool IsStandardSplitZip => FilePath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
         && File.Exists(Path.ChangeExtension(FilePath, ".z01"));
-    public string FileFormat => IsSplitPart
+    public string FileFormat => IsSevenZip && !IsSplitPart ? "7Z" : IsSplitPart
         ? FilePath.EndsWith(".zip.001",StringComparison.OrdinalIgnoreCase) ? "ZIP"
             : FilePath.EndsWith(".7z.001",StringComparison.OrdinalIgnoreCase) ? "7Z" : "RAR"
         : FilePath.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase) || FilePath.EndsWith(".tgz", StringComparison.OrdinalIgnoreCase)

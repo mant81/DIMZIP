@@ -6,13 +6,42 @@ namespace Dimzip.Core;
 
 public sealed partial class ArchiveService
 {
+    // SevenZipWriter may keep encoding buffered data after the last source read.
+    // Stop writes and header finalization too. The caller owns the staging file.
+    private sealed class SevenZipOutput(Stream inner, CancellationToken token) : Stream
+    {
+        public override bool CanRead => inner.CanRead;
+        public override bool CanSeek => inner.CanSeek;
+        public override bool CanWrite => inner.CanWrite;
+        public override long Length => inner.Length;
+        public override long Position { get => inner.Position; set => inner.Position = value; }
+        public override long Seek(long offset, SeekOrigin origin) => inner.Seek(offset, origin);
+        public override void SetLength(long value) { token.ThrowIfCancellationRequested(); inner.SetLength(value); }
+        public override void Flush() { token.ThrowIfCancellationRequested(); inner.Flush(); }
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            token.ThrowIfCancellationRequested();
+            return inner.Read(buffer, offset, count);
+        }
+        public override void Write(byte[] buffer, int offset, int count)
+        {
+            token.ThrowIfCancellationRequested();
+            inner.Write(buffer, offset, count);
+        }
+        public override void WriteByte(byte value)
+        {
+            token.ThrowIfCancellationRequested();
+            inner.WriteByte(value);
+        }
+    }
+
     private static string SevenZipName(IArchiveEntry entry)
     {
         var name = entry.Key?.Replace('\\', '/') ?? throw new InvalidDataException("7Z 항목 경로를 확인할 수 없습니다.");
         return entry.IsDirectory ? name.TrimEnd('/') + "/" : name;
     }
 
-    private void ValidateExtractionEntries(IReadOnlyCollection<ExtractEntry> entries)
+    private void ValidateExtractionEntries(IReadOnlyCollection<ExtractEntry> entries, CancellationToken token = default)
     {
         if (entries.Count > limits.MaxEntries) throw new InvalidDataException("압축 항목 수가 작업 한도를 초과합니다.");
         var root = Path.Combine(Path.GetTempPath(), "dimzip-entry-layout");
@@ -20,6 +49,7 @@ public sealed partial class ArchiveService
         long expanded = 0;
         foreach (var entry in entries)
         {
+            token.ThrowIfCancellationRequested();
             if (entry.Length < 0 || entry.Length > limits.MaxEntryBytes || entry.Length > limits.MaxExpandedBytes - expanded)
                 throw new InvalidDataException("해제 크기가 작업 한도를 초과합니다.");
             expanded += entry.Length;
@@ -31,16 +61,14 @@ public sealed partial class ArchiveService
             if (((entry.ExternalAttributes >> 16) & 0xF000) == 0xA000 || (entry.ExternalAttributes & (int)FileAttributes.ReparsePoint) != 0)
                 throw new InvalidDataException("링크 항목은 해제할 수 없습니다.");
         }
-        foreach (var path in paths.Keys)
-            for (var parent = Path.GetDirectoryName(path); parent != null && !parent.Equals(root, StringComparison.OrdinalIgnoreCase); parent = Path.GetDirectoryName(parent))
-                if (paths.TryGetValue(parent, out var directory) && !directory) throw new InvalidDataException("파일과 폴더 경로가 충돌합니다.");
+        ValidateParents(paths, root, token);
     }
 
-    private void ValidateSevenZipForRead(IReadOnlyCollection<IArchiveEntry> entries, string path)
+    private void ValidateSevenZipForRead(IReadOnlyCollection<IArchiveEntry> entries, string path, CancellationToken token)
     {
-        ValidateSevenZipLayout(entries);
+        ValidateSevenZipAttributes(entries, token);
         var compressedLength = new FileInfo(path).Length;
-        ValidateExtractionEntries(entries.Select(e => new ExtractEntry(SevenZipName(e), e.Size, compressedLength, (uint)e.Crc, e.Attrib ?? 0, e.IsDirectory, e.OpenEntryStream)).ToArray());
+        ValidateExtractionEntries(entries.Select(e => new ExtractEntry(SevenZipName(e), e.Size, compressedLength, (uint)e.Crc, e.Attrib ?? 0, e.IsDirectory, e.OpenEntryStream)).ToArray(), token);
         var expanded = entries.Sum(e => e.Size);
         if ((double)expanded / Math.Max(1, compressedLength) > limits.MaxCompressionRatio)
             throw new InvalidDataException("7Z 전체 압축률이 작업 한도를 초과합니다.");
@@ -49,7 +77,7 @@ public sealed partial class ArchiveService
     {
         using var archive = SevenZipArchive.OpenArchive(path);
         var entries = archive.Entries.ToArray();
-        ValidateSevenZipForRead(entries, path);
+        ValidateSevenZipForRead(entries, path, token);
         var items = new Dictionary<string, ArchiveItem>(StringComparer.Ordinal);
         foreach (var entry in entries)
         {
@@ -57,10 +85,12 @@ public sealed partial class ArchiveService
             var name = SevenZipName(entry);
             var parts = name.TrimEnd('/').Split('/');
             var modified = entry.LastModifiedTime is DateTime date ? new DateTimeOffset(date) : DateTimeOffset.MinValue;
-            for (var i = 1; i < parts.Length; i++)
+            // Every inserted folder already has its ancestors in the listing.
+            for (var i = parts.Length - 1; i > 0; i--)
             {
-                var folder = string.Join("/", parts.Take(i)) + "/";
-                items.TryAdd(folder, new(folder, parts[i - 1], true, 0, null, modified));
+                var folder = string.Join("/", parts, 0, i) + "/";
+                if (items.ContainsKey(folder)) break;
+                items.Add(folder, new(folder, parts[i - 1], true, 0, null, modified));
             }
             var state = IntegrityState.NotChecked;
             if (test)
@@ -88,6 +118,6 @@ public sealed partial class ArchiveService
                 var descendants = items.Values.Where(x => !x.IsDirectory && x.FullName.StartsWith(folder.FullName, StringComparison.Ordinal)).ToArray();
                 items[folder.FullName] = folder with { Integrity = descendants.Any(x => x.Integrity == IntegrityState.Failed) ? IntegrityState.Failed : descendants.Any(x => x.Integrity == IntegrityState.Unknown) ? IntegrityState.Unknown : IntegrityState.Passed };
             }
-        return new(Path.GetFullPath(path), items.Values.ToArray());
+        return new(Path.GetFullPath(path), items.Values.ToArray()) { IsSevenZip = true };
     }
 }

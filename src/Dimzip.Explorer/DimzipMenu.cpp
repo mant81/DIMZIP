@@ -13,7 +13,7 @@
 
 namespace
 {
-    constexpr CLSID ExeClsid = {0x0d016753, 0x8d22, 0x45c4, {0x94, 0xba, 0x1f, 0x23, 0x9f, 0x7f, 0x47, 0xe5}};
+    constexpr CLSID ExeClsid = {0x8e6b7f5b, 0x254e, 0x4869, {0x85, 0xf8, 0x5e, 0x4a, 0x5a, 0xad, 0x21, 0xe2}};
     constexpr CLSID MsiClsid = {0x82eeb0ea, 0x079e, 0x4b08, {0xa0, 0xdd, 0xa0, 0xda, 0x13, 0x3a, 0xc4, 0xf2}};
     HMODULE module;
     LONG activeObjects;
@@ -68,7 +68,7 @@ namespace
             return extensionStart;
         }
 
-        for (std::wstring_view extension : {L".zip", L".7z", L".dimz", L".tar", L".tgz", L".gz",
+        for (std::wstring_view extension : {L".zip", L".apk", L".7z", L".dimz", L".tar", L".tgz", L".gz",
             L".bz2", L".xz", L".zst", L".zstd"})
             if (EndsWith(name, extension))
                 return name.size() - extension.size();
@@ -113,12 +113,28 @@ namespace
     {
         const int width = GetSystemMetrics(SM_CXSMICON);
         const int height = GetSystemMetrics(SM_CYSMICON);
-        const auto icon = static_cast<HICON>(LoadImageW(module, MAKEINTRESOURCEW(1), IMAGE_ICON, width, height, LR_SHARED));
-        if (!icon)
-            return nullptr;
         const HDC dc = CreateCompatibleDC(nullptr);
         if (!dc)
             return nullptr;
+
+        // Explorer can retain this DLL across upgrades. Read the current app icon
+        // as data on each new menu, without loading or executing the application.
+        wchar_t path[MAX_PATH]{};
+        const DWORD length = GetModuleFileNameW(module, path, ARRAYSIZE(path));
+        HICON icon = nullptr;
+        if (length && length < ARRAYSIZE(path))
+        {
+            auto name = wcsrchr(path, L'\\');
+            if (name && wcscpy_s(name + 1, ARRAYSIZE(path) - (name + 1 - path), L"icons\\Dimzip.ico") == 0)
+                icon = static_cast<HICON>(LoadImageW(nullptr, path, IMAGE_ICON, width, height, LR_LOADFROMFILE));
+        }
+        if (!icon)
+            icon = static_cast<HICON>(LoadImageW(module, MAKEINTRESOURCEW(1), IMAGE_ICON, width, height, 0));
+        if (!icon)
+        {
+            DeleteDC(dc);
+            return nullptr;
+        }
         BITMAPINFO info{};
         info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
         info.bmiHeader.biWidth = width;
@@ -135,6 +151,7 @@ namespace
             SelectObject(dc, previous);
         }
         DeleteDC(dc);
+        DestroyIcon(icon);
         return bitmap;
     }
 

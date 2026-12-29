@@ -2,19 +2,35 @@
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  Title="DIMZIP" Icon="{StaticResource DimzipLogo}" Width="420" SizeToContent="Height"
- WindowStartupLocation="CenterScreen" ResizeMode="NoResize"
+ WindowStartupLocation="CenterScreen" ResizeMode="CanMinimize"
  Background="{DynamicResource Surface}" Foreground="{DynamicResource Ink}"
  FontFamily="Segoe UI, Malgun Gothic" Closing="Window_Closing">
  <StackPanel Margin="20,16">
   <Grid>
+   <Grid.RowDefinitions>
+    <RowDefinition Height="Auto"/>
+    <RowDefinition Height="Auto"/>
+   </Grid.RowDefinitions>
    <Grid.ColumnDefinitions>
     <ColumnDefinition Width="*"/>
     <ColumnDefinition Width="Auto"/>
    </Grid.ColumnDefinitions>
    <TextBlock x:Name="StatusText" FontSize="17" FontWeight="SemiBold" Text="준비 중…"
               AutomationProperties.LiveSetting="Polite"/>
-   <TextBlock x:Name="ElapsedText" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center"
-              Foreground="{DynamicResource Muted}" Text="00:00"/>
+   <StackPanel x:Name="TimingPanel" Orientation="Horizontal" VerticalAlignment="Center">
+    <StackPanel.Style><Style TargetType="StackPanel">
+     <Setter Property="Grid.Column" Value="1"/><Setter Property="Margin" Value="12,0,0,0"/>
+     <Style.Triggers><Trigger Property="Tag" Value="Extracting">
+      <Setter Property="Grid.Row" Value="1"/><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.ColumnSpan" Value="2"/>
+      <Setter Property="Margin" Value="0,4,0,0"/>
+     </Trigger></Style.Triggers>
+    </Style></StackPanel.Style>
+    <TextBlock x:Name="ElapsedText" Foreground="{DynamicResource Muted}" Text="00:00"/>
+    <TextBlock x:Name="RemainingText" Margin="12,0,0,0" Foreground="{DynamicResource Muted}" Visibility="Collapsed"
+               ToolTip="입력 크기와 단계별 처리 속도를 바탕으로 추정한 시간입니다."/>
+    <TextBlock x:Name="EstimatedExtractionText" Margin="16,0,0,0" Foreground="{DynamicResource Muted}" Visibility="Collapsed"
+               ToolTip="보관 파일 크기와 확인 가능한 항목 정보를 기준으로 계산했습니다. 저장 장치 속도와 압축률에 따라 달라질 수 있습니다."/>
+   </StackPanel>
   </Grid>
   <DockPanel Margin="0,12,0,0" LastChildFill="True">
    <TextBlock x:Name="PercentText" DockPanel.Dock="Right" Margin="10,0,0,0" Width="40" TextAlignment="Right"
@@ -23,6 +39,8 @@
                 Foreground="{DynamicResource ButtonPrimaryFill}" Background="{DynamicResource Panel}"
                 AutomationProperties.Name="작업 진행률" VerticalAlignment="Center"/>
   </DockPanel>
+  <TextBlock x:Name="TransferText" Margin="0,8,0,0" Visibility="Collapsed" TextWrapping="Wrap"
+             Foreground="{DynamicResource Muted}"/>
   <ScrollViewer Margin="0,10,0,0" MaxHeight="88" VerticalScrollBarVisibility="Auto">
    <TextBlock x:Name="DetailText" MinHeight="18" TextWrapping="Wrap"
               Foreground="{DynamicResource Muted}" AutomationProperties.LiveSetting="Polite"/>

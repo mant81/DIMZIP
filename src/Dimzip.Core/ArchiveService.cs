@@ -13,7 +13,7 @@ public enum ArchiveOperationPhase { Compressing, Verifying }
 public sealed record ArchiveCreationProgress(ArchiveOperationPhase Phase, string? CurrentItem, long CompletedItems, long? TotalItems, long? CurrentBytes = null, long? TotalBytes = null, long CompletedBytes = 0, int StageNumber = 0);
 public enum IntegrityState { NotChecked, Checking, Passed, Failed, Unknown }
 public sealed record ArchiveItem(string FullName, string Name, bool IsDirectory, long Size, long? CompressedSize, DateTimeOffset Modified, IntegrityState Integrity = IntegrityState.NotChecked);
-public sealed record ArchiveDocument(string FilePath, IReadOnlyList<ArchiveItem> Items);
+public sealed record ArchiveDocument(string FilePath, IReadOnlyList<ArchiveItem> Items) { public bool IsSevenZip { get; init; } }
 public sealed record ArchiveLimits(int MaxEntries = 100_000, long MaxExpandedBytes = 64L * 1024 * 1024 * 1024, long MaxEntryBytes = 16L * 1024 * 1024 * 1024, double MaxCompressionRatio = 10_000);
 
 public sealed partial class ArchiveService
@@ -56,7 +56,11 @@ public sealed partial class ArchiveService
     public Task CreateAsync(string output, IEnumerable<string> inputFiles, CancellationToken cancellationToken = default) => CreateAsync(output, inputFiles, ArchiveCompressionLevel.Balanced, cancellationToken);
     public Task CreateAsync(string output, IEnumerable<string> inputFiles, ArchiveCompressionLevel level, CancellationToken cancellationToken = default, IProgress<ArchiveOperationPhase>? progress = null)
         => CreateAsync(output, inputFiles, level, cancellationToken, progress, null);
-    public Task CreateAsync(string output, IEnumerable<string> inputFiles, ArchiveCompressionLevel level, CancellationToken cancellationToken, IProgress<ArchiveOperationPhase>? progress, IProgress<ArchiveCreationProgress>? detailedProgress) => Task.Run(() =>
+    public Task CreateAsync(string output, IEnumerable<string> inputFiles, ArchiveCompressionLevel level, CancellationToken cancellationToken, IProgress<ArchiveOperationPhase>? progress, IProgress<ArchiveCreationProgress>? detailedProgress)
+        => CreateCoreAsync(output, inputFiles, level, cancellationToken, progress, detailedProgress, false);
+    private Task CreateCoreAsync(string output, IEnumerable<string> inputFiles, ArchiveCompressionLevel level,
+        CancellationToken cancellationToken, IProgress<ArchiveOperationPhase>? progress,
+        IProgress<ArchiveCreationProgress>? detailedProgress, bool store) => Task.Run(() =>
     {
         using var lease = LockArchive(output, cancellationToken);
         progress?.Report(ArchiveOperationPhase.Compressing);
@@ -79,7 +83,7 @@ public sealed partial class ArchiveService
         if (extension.Equals(".7z", StringComparison.OrdinalIgnoreCase))
         {
             if (level != ArchiveCompressionLevel.Balanced) throw new NotSupportedException("7Z는 현재 기본 압축 수준만 지원합니다.");
-            CreateSevenZip(output, inputFiles, cancellationToken, progress, detail);
+            CreateSevenZip(output, inputFiles, cancellationToken, progress, detail, store);
             return;
         }
         if (extension.Equals(".dimz", StringComparison.OrdinalIgnoreCase))
@@ -89,7 +93,7 @@ public sealed partial class ArchiveService
         }
         RequireZip(output);
         if (File.Exists(output)) throw new IOException("같은 이름의 압축 파일이 이미 있습니다.");
-        Rewrite(output, null, inputFiles, [], cancellationToken, compression, progress, detail);
+        Rewrite(output, null, inputFiles, [], cancellationToken, store ? CompressionLevel.NoCompression : compression, progress, detail);
     }, cancellationToken);
 
     private (HashSet<string> Names, Dictionary<string, byte[]> FileHashes) CreateDimz(string output, IEnumerable<string> inputs, CancellationToken token, CompressionLevel compression, IProgress<ArchiveOperationPhase>? progress, CreationProgressReporter? detail, string? scratchDirectory = null)
@@ -122,7 +126,7 @@ public sealed partial class ArchiveService
         }
     }
 
-    private void CreateSevenZip(string output, IEnumerable<string> inputs, CancellationToken token, IProgress<ArchiveOperationPhase>? progress, CreationProgressReporter? detail)
+    private void CreateSevenZip(string output, IEnumerable<string> inputs, CancellationToken token, IProgress<ArchiveOperationPhase>? progress, CreationProgressReporter? detail, bool store)
     {
         output = Path.GetFullPath(output);
         RejectLinks(output);
@@ -155,6 +159,7 @@ public sealed partial class ArchiveService
                 }
             }
             if (names.Count > limits.MaxEntries) throw new InvalidDataException($"압축 항목 수가 작업 한도({limits.MaxEntries:N0}개)를 초과합니다.");
+            store = store && files.Count == 1 && !files[0].IsDirectory;
             long total = 0;
             foreach (var file in files.Where(x => !x.IsDirectory))
             {
@@ -163,13 +168,23 @@ public sealed partial class ArchiveService
                 if (info.Length > limits.MaxEntryBytes || info.Length > limits.MaxExpandedBytes - total)
                     throw new InvalidDataException("압축할 데이터가 작업의 해제 크기 한도를 초과합니다.");
                 total += info.Length;
+                if (store) continue;
                 using var source = File.OpenRead(file.Source);
-                expected.Add(file.Name, HashStream(source, token));
+                detail?.StartItem(file.Name, source.Length);
+                using var measured = detail?.Track(source);
+                expected.Add(file.Name, HashStream(measured ?? source, token));
+                detail?.FinishItem();
             }
             using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
             {
                 detail?.Begin(ArchiveOperationPhase.Compressing, files.Count);
-                using (var writer = new SevenZipWriter(stream,
+                if (store)
+                {
+                    var item = files[0];
+                    expected.Add(item.Name, WriteStoredSevenZip(stream, item.Source, item.Name, item.Modified, limits, token, detail));
+                }
+                else using (var outputStream = new SevenZipOutput(stream, token))
+                using (var writer = new SevenZipWriter(outputStream,
                            new SevenZipWriterOptions(CompressionType.LZMA2) { CompressHeader = true, LeaveStreamOpen = true }))
                 {
                     foreach (var item in files)
@@ -177,10 +192,17 @@ public sealed partial class ArchiveService
                         token.ThrowIfCancellationRequested();
                         detail?.StartItem(item.Name, item.IsDirectory ? null : new FileInfo(item.Source).Length);
                         if (item.IsDirectory) writer.WriteDirectory(item.Name, item.Modified);
-                        else { using var source = File.OpenRead(item.Source); using var measured = detail?.Track(source); writer.Write(item.Name, measured ?? source, item.Modified); }
+                        else
+                        {
+                            using var source = new CancellationReadStream(File.OpenRead(item.Source), token);
+                            using var measured = detail?.Track(source);
+                            writer.Write(item.Name, measured ?? source, item.Modified);
+                            token.ThrowIfCancellationRequested();
+                        }
                         detail?.FinishItem();
                     }
                 }
+                token.ThrowIfCancellationRequested();
                 stream.Flush(flushToDisk: true);
             }
             progress?.Report(ArchiveOperationPhase.Verifying);
@@ -191,7 +213,7 @@ public sealed partial class ArchiveService
                 var entries = archive.Entries.ToArray();
                 if (entries.Length != files.Count || entries.Any(x => x.Key == null || !names.Contains(x.IsDirectory ? x.Key.TrimEnd('/') + "/" : x.Key)))
                     throw new InvalidDataException("저장한 7Z의 파일·폴더 목록이 원본과 다릅니다.");
-                ValidateSevenZipForRead(entries, temporary);
+                ValidateSevenZipForRead(entries, temporary, token);
                 detail?.Begin(ArchiveOperationPhase.Verifying, entries.Length);
                 foreach (var entry in entries)
                 {
@@ -239,26 +261,18 @@ public sealed partial class ArchiveService
         }
     }
 
-    private static void ValidateSevenZipLayout(IReadOnlyCollection<IArchiveEntry> entries)
+    // Shared extraction validation checks paths, collisions and sizes once for all formats.
+    private static void ValidateSevenZipAttributes(IReadOnlyCollection<IArchiveEntry> entries, CancellationToken token)
     {
-        var root = Path.Combine(Path.GetTempPath(), "dimzip-7z-layout");
-        var paths = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         foreach (var entry in entries)
         {
-            var name = entry.Key?.Replace('\\', '/') ?? throw new InvalidDataException("7Z 항목 경로를 확인할 수 없습니다.");
-            var directory = entry.IsDirectory;
+            token.ThrowIfCancellationRequested();
             if (entry is SevenZipArchiveEntry { IsAnti: true }) throw new NotSupportedException("7Z 삭제 표시(anti item)는 지원하지 않습니다.");
             if (entry is SevenZipArchiveEntry seven && ((seven.ExtendedAttrib.GetValueOrDefault() & 0xF000) == 0xA000 || ((seven.ExtendedAttrib.GetValueOrDefault() >> 16) & 0xF000) == 0xA000))
                 throw new InvalidDataException("링크 7Z 항목은 안전하게 처리할 수 없습니다.");
             if (entry.LinkTarget != null || ((entry.Attrib.GetValueOrDefault() >> 16) & 0xF000) == 0xA000 || (entry.Attrib.GetValueOrDefault() & (int)FileAttributes.ReparsePoint) != 0)
                 throw new InvalidDataException("링크 7Z 항목은 안전하게 처리할 수 없습니다.");
-            var path = SafeTarget(root, name);
-            if (!paths.TryAdd(path, directory)) throw new InvalidDataException("해제 경로가 중복되는 7Z 항목이 있습니다.");
-            if (directory && entry.Size != 0) throw new InvalidDataException("폴더 항목에 데이터가 들어 있어 안전하게 저장할 수 없습니다.");
         }
-        foreach (var path in paths.Keys)
-            for (var parent = Path.GetDirectoryName(path); parent != null && !parent.Equals(root, StringComparison.OrdinalIgnoreCase); parent = Path.GetDirectoryName(parent))
-                if (paths.TryGetValue(parent, out var directory) && !directory) throw new InvalidDataException("파일과 폴더의 해제 경로가 충돌합니다.");
     }
     public Task AddAsync(string archive, IEnumerable<string> inputFiles, CancellationToken cancellationToken = default) => Task.Run(() =>
     {
@@ -301,11 +315,11 @@ public sealed partial class ArchiveService
             ExtractAdditional(archive, destination, selectedPaths, overwrite, newDirectory, cancellationToken);
             return;
         }
-        if (Path.GetExtension(archive).Equals(".7z", StringComparison.OrdinalIgnoreCase))
+        if (IsSevenZipInput(archive))
         {
             using var seven = SevenZipArchive.OpenArchive(archive);
             var entries = seven.Entries.ToArray();
-            ValidateSevenZipForRead(entries, archive);
+            ValidateSevenZipForRead(entries, archive, cancellationToken);
             var compressedLength = new FileInfo(archive).Length;
             ExtractVerifiedEntries(entries.Select(e => new ExtractEntry(SevenZipName(e), e.Size, compressedLength, (uint)e.Crc, e.Attrib ?? 0, e.IsDirectory, () =>
             {
@@ -452,7 +466,7 @@ public sealed partial class ArchiveService
         }
         if (IsTarPath(path)) return ReadTar(path, test, token);
         if (IsAdditionalPath(path)) return ReadAdditional(path, test, token);
-        if (Path.GetExtension(path).Equals(".7z", StringComparison.OrdinalIgnoreCase)) return ReadSevenZip(path, test, token);
+        if (IsSevenZipInput(path)) return ReadSevenZip(path, test, token);
         RequireReadableArchive(path);
         using var zip = OpenZipArchive(path, token);
         return ReadZip(zip, path, test, token);
@@ -461,7 +475,7 @@ public sealed partial class ArchiveService
     private ArchiveDocument ReadZip(ZipArchive zip, string path, bool test, CancellationToken token)
     {
         ValidateMetadata(zip.Entries);
-        ValidateLayout(zip.Entries);
+        ValidateLayout(zip.Entries, token);
         var items = new Dictionary<string, ArchiveItem>(StringComparer.Ordinal);
         var storedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var entry in zip.Entries)
@@ -470,10 +484,12 @@ public sealed partial class ArchiveService
             var name = entry.FullName.Replace('\\', '/');
             if (!storedNames.Add(name)) throw new InvalidDataException("대소문자 또는 경로 구분자가 중복되는 압축 항목은 안전하게 처리할 수 없습니다.");
             var parts = name.TrimEnd('/').Split('/');
-            for (var i = 1; i < parts.Length; i++)
+            // Every inserted folder already has its ancestors in the listing.
+            for (var i = parts.Length - 1; i > 0; i--)
             {
-                var folder = string.Join("/", parts.Take(i)) + "/";
-                items.TryAdd(folder, new(folder, parts[i - 1], true, 0, null, entry.LastWriteTime));
+                var folder = string.Join("/", parts, 0, i) + "/";
+                if (items.ContainsKey(folder)) break;
+                items.Add(folder, new(folder, parts[i - 1], true, 0, null, entry.LastWriteTime));
             }
             var state = IntegrityState.NotChecked;
             if (test)
@@ -648,10 +664,10 @@ public sealed partial class ArchiveService
         => CopyAndVerify(source, destination, entry.Length, entry.Crc32, entry.FullName, token);
     private static byte[] CopyAndVerify(Stream source, Stream destination, ExtractEntry entry, CancellationToken token)
         => CopyAndVerify(source, destination, entry.Length, entry.Crc32, entry.FullName, token);
-    private static byte[] CopyAndVerify(Stream source, Stream destination, long length, uint? expectedCrc, string name, CancellationToken token)
+    private static byte[] CopyAndVerify(Stream source, Stream destination, long length, uint? expectedCrc, string name, CancellationToken token, ICSharpCode.SharpZipLib.Checksum.Crc32? checksum = null)
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        var crc = uint.MaxValue;
+        var crc = checksum ?? new ICSharpCode.SharpZipLib.Checksum.Crc32();
         long size = 0;
         var buffer = new byte[81920];
         int read;
@@ -661,14 +677,10 @@ public sealed partial class ArchiveService
             if (read > length - size) throw new InvalidDataException($"실제 해제 크기가 선언된 크기를 초과합니다: {name}");
             size += read;
             hash.AppendData(buffer, 0, read);
-            foreach (var value in buffer.AsSpan(0, read))
-            {
-                crc ^= value;
-                for (var bit = 0; bit < 8; bit++) crc = (crc >> 1) ^ (0xEDB88320u & (uint)-(int)(crc & 1));
-            }
+            crc.Update(new ArraySegment<byte>(buffer, 0, read));
             destination.Write(buffer, 0, read);
         }
-        if (size != length || expectedCrc.HasValue && ~crc != expectedCrc.Value) throw new InvalidDataException($"체크섬 검증에 실패했습니다: {name}");
+        if (size != length || expectedCrc.HasValue && crc.Value != expectedCrc.Value) throw new InvalidDataException($"체크섬 검증에 실패했습니다: {name}");
         return hash.GetHashAndReset();
     }
 
@@ -681,28 +693,43 @@ public sealed partial class ArchiveService
         return hash.GetHashAndReset();
     }
 
-    private static void ValidateLayout(IReadOnlyCollection<ZipArchiveEntry> entries)
+    private static void ValidateLayout(IReadOnlyCollection<ZipArchiveEntry> entries, CancellationToken token = default)
     {
         var root = Path.Combine(Path.GetTempPath(), "dimzip-layout");
         var paths = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         foreach (var entry in entries)
         {
+            token.ThrowIfCancellationRequested();
             var path = SafeTarget(root, entry.FullName);
             var directory = IsDirectory(entry);
             if (!paths.TryAdd(path, directory)) throw new InvalidDataException("해제 경로가 중복되는 압축 항목이 있습니다.");
             if (directory && entry.Length != 0) throw new InvalidDataException("폴더 항목에 파일 데이터가 들어 있어 안전하게 처리할 수 없습니다.");
             if (((entry.ExternalAttributes >> 16) & 0xF000) == 0xA000) throw new InvalidDataException("심볼릭 링크 항목은 안전하게 저장할 수 없습니다.");
         }
-        foreach (var path in paths.Keys)
-            for (var parent = Path.GetDirectoryName(path); parent != null && !parent.Equals(root, StringComparison.OrdinalIgnoreCase); parent = Path.GetDirectoryName(parent))
-                if (paths.TryGetValue(parent, out var directory) && !directory) throw new InvalidDataException("파일과 폴더의 해제 경로가 충돌합니다.");
+        ValidateParents(paths, root, token);
     }
 
+    private static void ValidateParents(Dictionary<string, bool> paths, string root, CancellationToken token)
+    {
+        // The complete path map is immutable here. Each shared ancestor needs checking only once.
+        var visited = new HashSet<string>(paths.Comparer);
+        foreach (var path in paths.Keys)
+        {
+            token.ThrowIfCancellationRequested();
+            for (var parent = Path.GetDirectoryName(path); parent != null && !parent.Equals(root, StringComparison.OrdinalIgnoreCase); parent = Path.GetDirectoryName(parent))
+            {
+                if (!visited.Add(parent)) break;
+                if (paths.TryGetValue(parent, out var directory) && !directory) throw new InvalidDataException("파일과 폴더의 해제 경로가 충돌합니다.");
+            }
+        }
+    }
+
+    private static readonly char[] InvalidFileNameChars = Path.GetInvalidFileNameChars();
     private static string SafeTarget(string root, string name)
     {
         if (name.Contains(':') || name.StartsWith("/", StringComparison.Ordinal) || name.StartsWith("\\", StringComparison.Ordinal)) throw new InvalidDataException("허용하지 않는 압축 경로입니다.");
         var parts = name.Replace('\\', '/').Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length == 0 || parts.Any(p => p is "." or ".." || p.EndsWith(" ", StringComparison.Ordinal) || p.EndsWith(".", StringComparison.Ordinal) || p.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || IsDevice(p))) throw new InvalidDataException("압축 경로가 안전하지 않습니다.");
+        if (parts.Length == 0 || parts.Any(p => p is "." or ".." || p.EndsWith(" ", StringComparison.Ordinal) || p.EndsWith(".", StringComparison.Ordinal) || p.IndexOfAny(InvalidFileNameChars) >= 0 || IsDevice(p))) throw new InvalidDataException("압축 경로가 안전하지 않습니다.");
         var path = Path.GetFullPath(Path.Combine(root, Path.Combine(parts)));
         if (!path.StartsWith(Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("압축 경로가 출력 폴더를 벗어납니다.");
         return path;
@@ -737,12 +764,23 @@ public sealed partial class ArchiveService
     private static void RequireReadableArchive(string path)
     {
         var extension = Path.GetExtension(path);
-        if (!extension.Equals(".zip", StringComparison.OrdinalIgnoreCase) && !extension.Equals(".dimz", StringComparison.OrdinalIgnoreCase))
-            throw new NotSupportedException("지원하지 않는 압축 형식입니다. ZIP, 비암호 7Z, DIMZ, TAR, TAR.GZ, TGZ, RAR, GZ, BZ2, XZ 또는 ZSTD 파일을 선택해 주세요.");
+        if (!extension.Equals(".zip", StringComparison.OrdinalIgnoreCase) && !extension.Equals(".apk", StringComparison.OrdinalIgnoreCase) && !extension.Equals(".dimz", StringComparison.OrdinalIgnoreCase))
+            throw new NotSupportedException("지원하지 않는 압축 형식입니다. ZIP, APK, 비암호 7Z, DIMZ, TAR, TAR.GZ, TGZ, RAR, GZ, BZ2, XZ 또는 ZSTD 파일을 선택해 주세요.");
     }
+    private static bool IsSevenZipInput(string path)
+    {
+        var extension = Path.GetExtension(path);
+        if (extension.Equals(".7z", StringComparison.OrdinalIgnoreCase)) return true;
+        if (!extension.Equals(".zip", StringComparison.OrdinalIgnoreCase)) return false;
+        using var input = File.OpenRead(path);
+        return input.ReadByte() == 0x37 && input.ReadByte() == 0x7A && input.ReadByte() == 0xBC
+            && input.ReadByte() == 0xAF && input.ReadByte() == 0x27 && input.ReadByte() == 0x1C;
+    }
+
     private static void RequireZip(string path)
     {
         if (!Path.GetExtension(path).Equals(".zip", StringComparison.OrdinalIgnoreCase)) throw new NotSupportedException("현재 아카이브 추가·삭제 편집은 ZIP만 지원합니다. DIMZ와 7Z의 수정은 지원하지 않습니다.");
+        if (File.Exists(path) && IsSevenZipInput(path)) throw new NotSupportedException("실제 형식이 7Z인 파일은 편집할 수 없습니다.");
         if (IsStandardSplitZip(path)) throw new NotSupportedException("분할 ZIP의 항목 추가·삭제는 지원하지 않습니다. 원본 분할 파일을 보존합니다.");
     }
 }

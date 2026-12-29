@@ -2,6 +2,7 @@ using System.IO;
 using System.IO.Compression;
 using Dimzip.Core;
 using System.Windows;
+using System.Windows.Shell;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Documents;
@@ -39,6 +40,20 @@ internal static class Program
             }) { ShowActivated=false };
             int count=0;
             void Check(bool condition,string name) { if(!condition) throw new Exception(name); Console.WriteLine("PASS: "+name); count++; }
+            var suggestExplorerOutput=typeof(MainWindow).GetMethod("SuggestExplorerCreateOutput",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static)
+                ?? throw new Exception("Explorer compression destination helper is missing");
+            string SuggestedExplorerOutput(params string[] paths)=>(string)(suggestExplorerOutput.Invoke(null,new object?[]{paths})
+                ?? throw new Exception("Explorer compression destination was not returned"));
+            var explorerFolder=Directory.CreateDirectory(Path.Combine(temporary,"Explorer destination")).FullName;
+            var explorerFile=Path.Combine(explorerFolder,"installer.exe"); File.WriteAllText(explorerFile,"installer");
+            var selectedFolder=Directory.CreateDirectory(Path.Combine(explorerFolder,"selected folder")).FullName;
+            Check(SuggestedExplorerOutput(explorerFile)==Path.Combine(explorerFolder,"installer.zip"),
+                "Explorer custom compression proposes the selected file's containing folder and filename");
+            Check(SuggestedExplorerOutput(selectedFolder)==Path.Combine(explorerFolder,"selected folder.zip"),
+                "Explorer custom compression proposes the parent folder for a selected folder");
+            var nestedFile=Path.Combine(selectedFolder,"nested.txt"); File.WriteAllText(nestedFile,"nested");
+            Check(SuggestedExplorerOutput(nestedFile,selectedFolder)==Path.Combine(explorerFolder,"nested.zip"),
+                "Explorer custom compression keeps nested selections outside selected source folders");
             var vm=(MainViewModel)window.DataContext;
             app.MainWindow=window;
             window.Width=1320; window.Height=800; window.Show(); Pump(); window.UpdateLayout();
@@ -64,6 +79,14 @@ internal static class Program
             Rect[] TitleBounds() => titleElements.Concat<FrameworkElement>(titleButtons).Select(Bounds).ToArray();
             var navigation=new[]{"NewArchiveButton","ExtractButton","SecureArchiveButton","RecoveryKeysButton"}
                 .Select(name=>(Button)window.FindName(name)).ToArray();
+            void CheckActiveNavigation(Button activeButton, string mode)
+            {
+                Check(((Border)toolbar).Background==app.Resources["Surface"]
+                    && activeButton.Background==app.Resources["Accent"]
+                    && activeButton.Foreground is SolidColorBrush ink && ink.Color==Colors.White
+                    && navigation.All(button=>button.Height==40 && button.FontSize==16),
+                    $"{mode} uses the shared white toolbar and blue active tab");
+            }
             void CheckNavigation(string mode)
             {
                 foreach (var width in new[]{760d,900d,1320d})
@@ -168,6 +191,85 @@ internal static class Program
             CheckShellOperation(["--quick-create",".zip",shellSource],"압축을 완료했습니다.","explorer-create-status.png");
             var shellZip=Directory.GetFiles(shellDirectory,"*.zip").Single(path=>path!=occupiedZip);
             Check(Path.GetFileName(shellZip)=="source file.txt (2).zip","Explorer quick ZIP keeps the selected filename and leaves the existing output intact");
+            var video=Path.Combine(temporary,"영상 복사본.mp4");
+            var chunk=new byte[1024*1024];
+            var randomVideo=new Random(721);
+            using(var videoStream=File.Create(video))
+                for(var i=0;i<32;i++) { randomVideo.NextBytes(chunk); videoStream.Write(chunk,0,chunk.Length); }
+            var quickVideo=new QuickOperationWindow(["--quick-create",".zip",video]) { ShowActivated=false };
+            var videoBar=(ProgressBar)quickVideo.FindName("OperationProgress");
+            var videoStatus=(TextBlock)quickVideo.FindName("StatusText");
+            var videoBytes=(TextBlock)quickVideo.FindName("TransferText");
+            var videoRemaining=(TextBlock)quickVideo.FindName("RemainingText");
+            var sawBytes=false;
+            var sawRemainingEstimate=false;
+            videoBar.ValueChanged+=(_,change)=>
+            {
+                if(!sawBytes && change.NewValue is >0 and <100 && !videoBar.IsIndeterminate
+                    && videoStatus.Text=="압축하는 중…" && videoBytes.Text.Contains(" / "))
+                {
+                    sawBytes=true;
+                    quickVideo.Dispatcher.BeginInvoke(new Action(()=>
+                    {
+                        Check(quickVideo.WindowState==WindowState.Minimized &&
+                            quickVideo.TaskbarItemInfo.ProgressState==TaskbarItemProgressState.Normal &&
+                            quickVideo.TaskbarItemInfo.ProgressValue==videoBar.Value/100d,
+                            "Minimized taskbar tracks measured ZIP progress");
+                        sawRemainingEstimate=videoRemaining.IsVisible
+                            && (videoRemaining.Text.StartsWith("남은 약 ",StringComparison.Ordinal) || videoRemaining.Text=="남은 1초 이내");
+                        Check(sawRemainingEstimate,
+                            "Explorer quick compression shows an input-size ETA beside elapsed time");
+                        quickVideo.WindowState=WindowState.Normal;
+                        quickVideo.UpdateLayout();
+                        Render(quickVideo,Path.Combine(Path.GetDirectoryName(output)!,"quick-video-progress.png"));
+                    }));
+                }
+            };
+            quickVideo.Show();
+            quickVideo.WindowState=WindowState.Minimized;
+            Check(quickVideo.ResizeMode==ResizeMode.CanMinimize && quickVideo.ShowInTaskbar &&
+                quickVideo.WindowState==WindowState.Minimized, "Explorer progress can minimize to the taskbar");
+            Await(quickVideo.Completion); Pump();
+            Check(quickVideo.WindowState==WindowState.Normal, "Explorer progress restores after receiving compressed bytes while minimized");
+            Check(sawBytes && videoBar.Value==100 && File.Exists(video+".zip"),
+                "Explorer ZIP shows measured single-file byte progress before verification and completes");
+            Check(sawRemainingEstimate && !videoRemaining.IsVisible,
+                "Explorer ZIP hides its ETA after verified completion");
+            Check(quickVideo.TaskbarItemInfo.ProgressValue==1 && quickVideo.TaskbarItemInfo.Overlay!=null &&
+                quickVideo.TaskbarItemInfo.Description.Contains("완료"), "Taskbar shows verified completion");
+            quickVideo.Close();
+            using(var videoZip=ZipFile.OpenRead(video+".zip"))
+            using(var restored=videoZip.Entries.Single().Open())
+            using(var original=File.OpenRead(video))
+            using(var sha=System.Security.Cryptography.SHA256.Create())
+                Check(sha.ComputeHash(restored).SequenceEqual(sha.ComputeHash(original)),
+                    "Explorer ZIP restores the full video fixture byte for byte");
+            // A non-media input exercises LZMA2, not the MP4 Copy shortcut.
+            var cancelSource=Path.Combine(temporary,"cancel-large.bin");
+            File.Copy(video,cancelSource);
+            var cancelWindow=new QuickOperationWindow(["--quick-create",".7z",cancelSource]) { ShowActivated=false };
+            var cancelStatus=(TextBlock)cancelWindow.FindName("StatusText");
+            var cancelAction=(Button)cancelWindow.FindName("ActionButton");
+            var cancelBar=(ProgressBar)cancelWindow.FindName("OperationProgress");
+            var cancelRemaining=(TextBlock)cancelWindow.FindName("RemainingText");
+            cancelWindow.Show();
+            WaitUntil(()=>cancelStatus.Text=="압축하는 중…" && cancelBar.Value>0 && cancelBar.Value<100);
+            Check(cancelRemaining.IsVisible,"Explorer 7Z shows an estimated remaining time during compression");
+            var stopWatch=System.Diagnostics.Stopwatch.StartNew();
+            cancelAction.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Check(!cancelAction.IsEnabled && !cancelBar.IsVisible && cancelStatus.Text=="취소 중…",
+                "Cancel immediately stops progress feedback during single-file LZMA2 compression");
+            Check(!cancelRemaining.IsVisible,"Explorer progress hides the ETA while cancelling");
+            Await(cancelWindow.Completion);
+            stopWatch.Stop();
+            Check(cancelStatus.Text=="작업을 취소했습니다." && cancelAction.IsEnabled
+                && !Directory.EnumerateFiles(temporary,"cancel-large.bin.7z*").Any()
+                && File.ReadAllBytes(cancelSource).SequenceEqual(File.ReadAllBytes(video)),
+                $"7Z cancel preserves source and removes staged output in {stopWatch.ElapsedMilliseconds} ms");
+            Check(cancelWindow.TaskbarItemInfo.ProgressState==TaskbarItemProgressState.None &&
+                cancelWindow.TaskbarItemInfo.Overlay!=null && cancelWindow.TaskbarItemInfo.Description.Contains("취소"),
+                "Cancelled taskbar clears progress and shows cancellation");
+            cancelWindow.Close();
             var shellZipHash=TestData.HashData(File.ReadAllBytes(shellZip));
             var occupiedFolder=Directory.CreateDirectory(Path.Combine(shellDirectory,Path.GetFileNameWithoutExtension(shellZip))).FullName;
             var occupiedFile=Path.Combine(occupiedFolder,"keep.txt");
@@ -218,6 +320,8 @@ internal static class Program
             Pump();
             try
             {
+                Check(failedShellOperation.TaskbarItemInfo.ProgressState==TaskbarItemProgressState.Error &&
+                    failedShellOperation.TaskbarItemInfo.Overlay!=null, "Failed extraction shows taskbar error");
                 var status=(TextBlock)failedShellOperation.FindName("StatusText");
                 var bar=(ProgressBar)failedShellOperation.FindName("OperationProgress");
                 Check(!status.Text.Contains("완료") && !bar.IsIndeterminate && bar.Value<100
@@ -253,6 +357,7 @@ internal static class Program
                 "Compression opens in the same window with identical title bar geometry");
             Render(window,Path.Combine(Path.GetDirectoryName(output)!,"shared-title-compression.png"));
             CheckNavigation("Compression");
+            CheckActiveNavigation(navigation[0],"Compression");
             Check(vm.Active?.IsCreateDraft==true && vm.CreateSources.Count==0 && !test.IsEnabled,"Create entry opens an empty workspace without enabling archive commands");
             var emptyDraft=vm.Active!;
             var formats=(ListBox)window.FindName("CreateFormatCombo");
@@ -408,6 +513,7 @@ internal static class Program
                 "The separate extraction destination card and action are disabled during work");
             vm.Busy=false; Pump();
             CheckNavigation("Extraction");
+            CheckActiveNavigation(extract,"Extraction");
             window.Width=1536; window.Height=1024; Pump(); window.UpdateLayout();
             Render(window,Path.Combine(Path.GetDirectoryName(output)!,"extraction-wide.png"));
             window.Width=831; window.Height=914; Pump(); window.UpdateLayout();
@@ -487,9 +593,11 @@ internal static class Program
             ShowArchiveDetails();
             Check(vm.Active?.FilePath==otherPath && grid.Items.Count==1,"Opening another archive replaces the workspace and updates its file list");
             Await(window.ProcessArgumentsAsync([zipPath])); Pump();
-            Check(vm.Active?.FilePath==zipPath && extractWorkspace.IsVisible && extractStart.IsEnabled
+            Check(vm.Active?.FilePath==zipPath && grid.IsVisible && grid.Items.Count>0 && !extractWorkspace.IsVisible
                 && !Directory.Exists(Path.Combine(temporary,"project")),
-                "Explorer archive argument opens extraction settings without writing output before confirmation");
+                "Explorer double-click displays archive rows without extracting");
+            CheckActiveNavigation(extract,"Archive browser");
+            Render(window,Path.Combine(Path.GetDirectoryName(output)!,"archive-browser-toolbar.png"));
             Await(window.ProcessArgumentsAsync(["--open-archive",zipPath])); Pump();
             Check(vm.Active?.FilePath==zipPath && grid.IsVisible && !extractWorkspace.IsVisible,
                 "Explorer open command shows the archive browser directly");
@@ -697,14 +805,30 @@ internal static class Program
 
             using var personalKey=DimzRecoveryKey.Generate();
             recoveryStore.Register(personalKey,"개인 테스트 키");
-            recoveryStore.SetDefault(personalKey.Id);
-            using(var storedKey=recoveryStore.Load(personalKey.Id))
-                Check(storedKey.Id==personalKey.Id && recoveryStore.List().Single().IsDefault,
-                    "Personal recovery key is retained in the Windows user vault and selected as default");
             var recoverablePath=Path.Combine(temporary,"recoverable.dimz");
             window.ShowCreateExplorer([readme],recoverablePath); Pump();
             encrypt.IsChecked=true; Pump();
             var recoveryStatus=(TextBlock)window.FindName("CreateRecoveryStatus");
+            var useKey=(CheckBox)window.FindName("CreateRecoveryCheck");
+            var manageKey=(Button)window.FindName("CreateManageRecoveryButton");
+            Check(!useKey.IsEnabled && useKey.IsChecked==false && recoveryStatus.Text.Contains("등록 1개"),
+                "A registered key without a default is visible but not applied");
+            WithPrompt<RecoveryKeyManagerWindow>(()=>manageKey.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)),dialog=>
+            {
+                dialog.UpdateLayout();
+                Render(dialog,Path.Combine(Path.GetDirectoryName(output)!,"recovery-manager.png"));
+                recoveryStore.SetDefault(personalKey.Id);
+                dialog.Close();
+            });
+            Pump();
+            Check(useKey.IsEnabled && useKey.IsChecked==true && recoveryStatus.Text.Contains("개인 테스트 키"),
+                "Returning from key management shows the chosen default alias");
+            useKey.IsChecked=false;
+            Check(recoveryStatus.Text.Contains("사용 안 함"),"Opting out removes the automatic recovery indication");
+            useKey.IsChecked=true;
+            using(var storedKey=recoveryStore.Load(personalKey.Id))
+                Check(storedKey.Id==personalKey.Id && recoveryStore.List().Single().IsDefault,
+                    "Personal recovery key is retained in the Windows user vault and selected as default");
             Check(recoveryStatus.IsVisible && recoveryStatus.Text.Contains("자동 적용"),
                 "Default personal recovery key is selected automatically for new encrypted DIMZ files");
             ((PasswordBox)window.FindName("CreatePassword")).Password=archivePassword;
@@ -761,6 +885,17 @@ internal static class Program
             Check(tarTab.Items.Any(x=>x.Integrity==IntegrityState.Unknown) && tarTab.IntegrityText=="무결성 확인 불가","TAR without per-file checksums reports inconclusive integrity");
             var tarOut=Path.Combine(temporary,"tar-ui-extract"); Await(window.ExtractArchiveAsync(tarTab,tarOut));
             Check(File.ReadAllBytes(Path.Combine(tarOut,"README.md")).SequenceEqual(File.ReadAllBytes(readme)),"TAR.GZ extraction restores the original bytes");
+            var apkPath=Path.Combine(temporary,"sample.APK");
+            using(var apk=ZipFile.Open(apkPath,ZipArchiveMode.Create))
+                apk.CreateEntryFromFile(readme,"assets/readme.txt");
+            Await(window.OpenArchiveAsync(apkPath)); Pump();
+            var apkTab=vm.Active ?? throw new Exception("APK did not open");
+            Check(apkTab.FilePath==apkPath && apkTab.FileFormat=="APK" && !apkTab.CanModify
+                && apkTab.Items.All(x=>x.Integrity==IntegrityState.NotChecked),"APK opens read-only and unchecked");
+            var apkOut=Path.Combine(temporary,"apk-ui-extract");
+            Await(window.ExtractArchiveAsync(apkTab,apkOut));
+            Check(File.ReadAllBytes(Path.Combine(apkOut,"assets","readme.txt")).SequenceEqual(File.ReadAllBytes(readme)),
+                "APK extraction restores nested files");
             var browserPath=Path.Combine(temporary,"web-project.zip");
             using(var browserArchive=ZipFile.Open(browserPath,ZipArchiveMode.Create))
             {
@@ -846,6 +981,7 @@ internal static class Program
             var addFolder=(Button)window.FindName("CreateListAddFolderButton");
             var removeSources=(Button)window.FindName("ToolbarRemoveSourceButton");
             var browseOutput=(Button)window.FindName("BrowseCreateOutputButton");
+            var browseGlyph=FindVisualChild<System.Windows.Shapes.Path>(browseOutput) ?? throw new Exception("Save location folder icon is missing");
             var outputInput=(TextBox)window.FindName("CreateOutputInput");
             Rect Bounds(FrameworkElement element) => element.TransformToAncestor(window).TransformBounds(new Rect(element.RenderSize));
             for(var ancestor=VisualTreeHelper.GetParent(sourceList); ancestor!=null; ancestor=VisualTreeHelper.GetParent(ancestor))
@@ -853,6 +989,43 @@ internal static class Program
             Check(addFile.IsVisible && Bounds(addFile).Top>=Bounds(toolbar).Bottom,
                 "A new draft opens with the source actions visible even in a small window");
             var settings=window.FindName("WorkspaceSettingsButton") as Button ?? throw new Exception("Workspace settings button is missing");
+            int iconCount=0;
+            window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(()=>
+            {
+                var dialog=window.OwnedWindows.OfType<Window>().Single(w=>w.Title=="설정");
+                try
+                {
+                    var tabs=(TabControl)dialog.Content;
+                    var extensions=tabs.Items.OfType<TabItem>().Single();
+                    var panel=(DockPanel)extensions.Content;
+                    var list=(StackPanel)panel.Children.OfType<ScrollViewer>().Single().Content;
+                    dialog.UpdateLayout();
+                    var rows=list.Children.OfType<Border>().Select(b=>(Grid)b.Child).ToArray();
+                    iconCount=rows.Sum(row=>row.Children.OfType<Image>().Count(i=>i.Source is BitmapSource {PixelWidth:32}));
+                    var zip=rows.Select(row=>row.Children.OfType<CheckBox>().Where(c=>Equals(c.Tag,".zip")).ToArray()).Single(pair=>pair.Length>0);
+                    var original=zip[1].IsChecked;
+                    zip[0].IsChecked=!zip[0].IsChecked;
+                    Check(rows.Length==15 && Grid.GetColumn(zip[0])==1 && Grid.GetColumn(zip[1])==2 && zip[1].IsChecked==original,
+                        "One row per format keeps create and open choices independent");
+                    zip[0].IsChecked=!zip[0].IsChecked;
+                    Render(dialog,Path.Combine(Path.GetDirectoryName(output)!,"archive-icon-settings.png"));
+                }
+                finally { dialog.Close(); }
+            }));
+            settings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Check(iconCount==11,"Settings loads all eleven archive icon previews without opening Windows Settings");
+            var installedStart=new MainWindow(false,startupArgs:["--extension-settings"]) { ShowActivated=false };
+            var iconsSelected=false;
+            installedStart.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(()=>
+            {
+                var dialog=installedStart.OwnedWindows.OfType<Window>().SingleOrDefault(w=>w.Title=="설정");
+                iconsSelected=dialog?.Content is TabControl { SelectedItem:TabItem { Header:"확장자 선택" } };
+                dialog?.Close();
+            }));
+            installedStart.Show();
+            Pump();
+            Check(iconsSelected,"Installer launch opens extension selection with inline icons");
+            installedStart.Close();
             var settingsBounds=settings.TransformToAncestor(window).TransformBounds(new Rect(settings.RenderSize));
             Check(settings.IsVisible && settings.IsEnabled && new Rect(window.RenderSize).Contains(settingsBounds),
                 "Narrow draft keeps the settings command accessible");
@@ -870,6 +1043,7 @@ internal static class Program
                 var addBounds=Bounds(addFile);
                 var pathBounds=Bounds(outputInput);
                 var browseBounds=Bounds(browseOutput);
+                var browseGlyphBounds=Bounds(browseGlyph);
                 var rightCardBounds=Bounds(createSettingsPanel);
                 var locationBounds=Bounds(createLocation);
                 var createSourceListBounds=Bounds(sourceList);
@@ -880,6 +1054,9 @@ internal static class Program
                     && locationBounds.Top>=createSourceListBounds.Bottom && locationBounds.Right<=rightCardBounds.Left
                     && pathBounds.Right<=browseBounds.Left,
                     $"Compression keeps the one-line destination below the list and start on the right at {size.Width}x{size.Height}");
+                Check(browseOutput.Padding==new Thickness(0) && browseBounds.Contains(browseGlyphBounds)
+                    && browseGlyphBounds.Width<=24 && browseGlyphBounds.Height<=24,
+                    $"Save location folder icon stays centered and unclipped at {size.Width}x{size.Height}");
                 Check(sourceScroll.ScrollableHeight>0 && Bounds(sourceList).Height>0
                     && sourceScroll.ViewportHeight>0 && Bounds(sourceList).Right<=Bounds(createSettingsPanel).Left
                     && Bounds(createSettingsScroll).Bottom<=actionBounds.Top+1,
@@ -965,7 +1142,7 @@ internal static class Program
             Check(vm.Active==null && File.Exists(readme) && !File.Exists(unsavedPath),
                 "Confirming draft close clears the workspace and preserves the source file");
             Pump();
-            Check(empty.IsVisible && ((SolidColorBrush)app.Resources["Surface"]).Color==Color.FromRgb(248,251,255),
+            Check(empty.IsVisible && ((SolidColorBrush)app.Resources["Surface"]).Color==Colors.White,
                 "The start screen uses the light theme resources");
             window.Width=760; window.Height=520;
             Await(window.OpenArchiveAsync(browserPath)); Pump(); window.UpdateLayout();

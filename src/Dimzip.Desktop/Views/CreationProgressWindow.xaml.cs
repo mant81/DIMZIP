@@ -41,6 +41,7 @@ public partial class CreationProgressWindow : Window
 
     public void SetInitialEstimate(double seconds, long bytes, long items, string extension, ArchiveCompressionLevel level)
     {
+        if (finished || cancelling) return;
         initialEstimateSeconds = seconds;
         inputBytes = bytes;
         inputItems = items;
@@ -54,6 +55,7 @@ public partial class CreationProgressWindow : Window
 
     public void StartOperation()
     {
+        if (finished || cancelling) return;
         operationStarted = elapsed.Elapsed;
         operationStartedFlag = true;
         Phase.Text = "압축 준비 중";
@@ -202,6 +204,32 @@ public partial class CreationProgressWindow : Window
         return Math.Max(1,seconds);
     }
 
+    internal static int EstimateStageCount(string extension) => StageCount(extension);
+
+    internal static double EstimateExtractionSeconds(string extension,long bytes,long items)
+    {
+        var (model,stage)=extension switch
+        {
+            ".zip" or ".apk" or ".zip.001" => (".zip",2),
+            ".7z" or ".7z.001" => (".7z",4),
+            ".dimz" => (".dimz",4),
+            ".tar" => (".tar",4),
+            _ => (".tar.gz",3)
+        };
+        return 1+EstimateModelStage(model,ArchiveCompressionLevel.Balanced,bytes,items,stage);
+    }
+
+    internal static double EstimateStageSeconds(string extension,ArchiveCompressionLevel level,long bytes,long items,int stage) =>
+        stage is >=1 && stage<=StageCount(extension) ? EstimateModelStage(extension,level,bytes,items,stage) : 0;
+
+    internal static double EstimateSecondsAfterStage(string extension,ArchiveCompressionLevel level,long bytes,long items,int stage)
+    {
+        double seconds=0;
+        for(var remaining=stage+1;remaining<=StageCount(extension);remaining++)
+            seconds+=EstimateModelStage(extension,level,bytes,items,remaining);
+        return seconds;
+    }
+
     private double EstimateModelFromStage(int stage)
     {
         var stages = StageCount(outputExtension);
@@ -272,8 +300,20 @@ public partial class CreationProgressWindow : Window
 
     private void RequestCancel()
     {
+        if (finished || cancelling) return;
         cancelling = true;
         Action.IsEnabled = false;
+        elapsedTimer.Stop();
+        elapsed.Stop();
+        RefreshClock();
+        Progress.IsIndeterminate = false;
+        Progress.Visibility = Visibility.Collapsed;
+        FileProgress.Visibility = Visibility.Collapsed;
+        FilePercent.Visibility = Visibility.Collapsed;
+        Phase.Text = "";
+        Count.Text = "";
+        Remaining.Text = "";
+        Detail.ToolTip = null;
         Heading.Text = "취소 중";
         Detail.Text = "현재 작업을 안전하게 중단하고 있습니다.";
         cancel();

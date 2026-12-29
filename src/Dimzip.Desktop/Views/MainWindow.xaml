@@ -110,46 +110,16 @@
    <Setter Property="Padding" Value="10,5"/><Setter Property="MinHeight" Value="33"/><Setter Property="FontSize" Value="13"/>
   </Style>
   <Style x:Key="WorkspaceTab" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-   <Setter Property="Padding" Value="10,5"/><Setter Property="Height" Value="35"/>
-   <Setter Property="Margin" Value="1.5,0"/><Setter Property="FontSize" Value="14"/><Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Padding" Value="10,5"/><Setter Property="Height" Value="40"/>
+   <Setter Property="Margin" Value="1.5,0"/><Setter Property="FontSize" Value="16"/><Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Tag" Value="Navigation"/>
    <Style.Triggers>
+    <DataTrigger Binding="{Binding Tag, ElementName=WorkspaceToolbar}" Value="{x:Null}">
+     <Setter Property="Height" Value="35"/><Setter Property="FontSize" Value="14"/><Setter Property="Tag" Value="{x:Null}"/>
+    </DataTrigger>
     <Trigger Property="Tag" Value="Active">
-     <Setter Property="Foreground" Value="{DynamicResource ButtonSelectedInk}"/><Setter Property="Background" Value="{DynamicResource ButtonSelectedFill}"/>
+     <Setter Property="Foreground" Value="White"/><Setter Property="Background" Value="{DynamicResource Accent}"/>
     </Trigger>
-    <DataTrigger Binding="{Binding CreatingArchive}" Value="True">
-     <Setter Property="Height" Value="40"/><Setter Property="FontSize" Value="16"/>
-    </DataTrigger>
-    <MultiDataTrigger>
-     <MultiDataTrigger.Conditions>
-      <Condition Binding="{Binding CreatingArchive}" Value="True"/>
-      <Condition Binding="{Binding Tag, ElementName=CreateExplorerPanel}" Value="{x:Null}"/>
-     </MultiDataTrigger.Conditions>
-     <Setter Property="Height" Value="40"/><Setter Property="FontSize" Value="16"/>
-    </MultiDataTrigger>
-    <MultiDataTrigger>
-     <MultiDataTrigger.Conditions>
-      <Condition Binding="{Binding CreatingArchive}" Value="True"/>
-      <Condition Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="Active"/>
-     </MultiDataTrigger.Conditions>
-     <Setter Property="Foreground" Value="White"/><Setter Property="Background" Value="{DynamicResource Accent}"/>
-    </MultiDataTrigger>
-    <DataTrigger Binding="{Binding Visibility, ElementName=ExtractWorkspacePanel}" Value="Visible">
-     <Setter Property="Height" Value="40"/><Setter Property="FontSize" Value="15"/>
-    </DataTrigger>
-    <MultiDataTrigger>
-     <MultiDataTrigger.Conditions>
-      <Condition Binding="{Binding Visibility, ElementName=ExtractWorkspacePanel}" Value="Visible"/>
-      <Condition Binding="{Binding Tag, ElementName=ExtractWorkspacePanel}" Value="{x:Null}"/>
-     </MultiDataTrigger.Conditions>
-     <Setter Property="Height" Value="40"/><Setter Property="FontSize" Value="16"/>
-    </MultiDataTrigger>
-    <MultiDataTrigger>
-     <MultiDataTrigger.Conditions>
-      <Condition Binding="{Binding Visibility, ElementName=ExtractWorkspacePanel}" Value="Visible"/>
-      <Condition Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="Active"/>
-     </MultiDataTrigger.Conditions>
-     <Setter Property="Foreground" Value="White"/><Setter Property="Background" Value="{DynamicResource Accent}"/>
-    </MultiDataTrigger>
    </Style.Triggers>
   </Style>
   <Style x:Key="WorkspaceTabIcon" TargetType="Path" BasedOn="{StaticResource WorkspaceIcon}">
@@ -157,28 +127,9 @@
    <Setter Property="StrokeThickness" Value="1.7"/>
    <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
    <Style.Triggers>
-    <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Button}}" Value="ExtractNav">
+    <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Button}}" Value="Navigation">
      <Setter Property="Stroke" Value="#0662FC"/>
     </DataTrigger>
-    <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Button}}" Value="CreateNav">
-     <Setter Property="Stroke" Value="#0662FC"/>
-    </DataTrigger>
-    <MultiDataTrigger>
-     <MultiDataTrigger.Conditions>
-      <Condition Binding="{Binding CreatingArchive}" Value="True"/>
-      <Condition Binding="{Binding Tag, ElementName=CreateExplorerPanel}" Value="{x:Null}"/>
-     </MultiDataTrigger.Conditions>
-     <Setter Property="Width" Value="31"/><Setter Property="Height" Value="31"/>
-     <Setter Property="Margin" Value="0,0,13,0"/><Setter Property="StrokeThickness" Value="2.3"/>
-    </MultiDataTrigger>
-    <MultiDataTrigger>
-     <MultiDataTrigger.Conditions>
-      <Condition Binding="{Binding Visibility, ElementName=ExtractWorkspacePanel}" Value="Visible"/>
-      <Condition Binding="{Binding Tag, ElementName=ExtractWorkspacePanel}" Value="{x:Null}"/>
-     </MultiDataTrigger.Conditions>
-     <Setter Property="Width" Value="31"/><Setter Property="Height" Value="31"/>
-     <Setter Property="Margin" Value="0,0,15,0"/><Setter Property="StrokeThickness" Value="2.3"/>
-    </MultiDataTrigger>
    </Style.Triggers>
   </Style>
   <Style x:Key="WorkspaceActionIcon" TargetType="Path" BasedOn="{StaticResource WorkspaceTabIcon}">
@@ -399,63 +350,43 @@
   <Grid Grid.Row="1">
   <Grid.ColumnDefinitions><ColumnDefinition Width="73*"/><ColumnDefinition Width="27*"/></Grid.ColumnDefinitions>
   <Border x:Name="WorkspaceToolbar" shell:WindowChrome.IsHitTestVisibleInChrome="True">
-   <Border.Style><Style TargetType="Border"><Setter Property="Margin" Value="25,14,25,23"/><Setter Property="Grid.ColumnSpan" Value="2"/><Style.Triggers>
-    <DataTrigger Binding="{Binding CreatingArchive}" Value="True">
+   <Border.Resources><SolidColorBrush x:Key="ButtonHover" Color="#40006CD9"/></Border.Resources>
+   <Border.Style>
+    <Style TargetType="Border">
+     <Setter Property="Grid.ColumnSpan" Value="2"/><Setter Property="Margin" Value="8,4,8,6"/>
      <Setter Property="Background" Value="{DynamicResource Surface}"/>
      <Setter Property="BorderBrush" Value="White"/><Setter Property="BorderThickness" Value="1"/>
      <Setter Property="CornerRadius" Value="2"/>
-
-    </DataTrigger>
-    <DataTrigger Binding="{Binding Tag, ElementName=WindowFrame}" Value="Compact"><Setter Property="Margin" Value="8,4,8,6"/></DataTrigger>
-    <MultiDataTrigger>
-     <MultiDataTrigger.Conditions><Condition Binding="{Binding CreatingArchive}" Value="True"/><Condition Binding="{Binding Tag, ElementName=CreateExplorerPanel}" Value="{x:Null}"/></MultiDataTrigger.Conditions>
-     <Setter Property="Margin" Value="43,16,42,31"/><Setter Property="CornerRadius" Value="2"/>
-    </MultiDataTrigger>
-    <DataTrigger Binding="{Binding Visibility, ElementName=ExtractWorkspacePanel}" Value="Visible">
-     <Setter Property="Background" Value="{DynamicResource Surface}"/>
-     <Setter Property="BorderBrush" Value="#F8FBFF"/><Setter Property="BorderThickness" Value="1"/>
-     <Setter Property="CornerRadius" Value="2"/>
-
-    </DataTrigger>
-    <MultiDataTrigger>
-     <MultiDataTrigger.Conditions>
-      <Condition Binding="{Binding Visibility, ElementName=ExtractWorkspacePanel}" Value="Visible"/>
-      <Condition Binding="{Binding Tag, ElementName=ExtractWorkspacePanel}" Value="{x:Null}"/>
-     </MultiDataTrigger.Conditions>
-     <Setter Property="Grid.ColumnSpan" Value="1"/><Setter Property="Margin" Value="40,15,0,29"/><Setter Property="CornerRadius" Value="2"/>
-    </MultiDataTrigger>
-    <DataTrigger Binding="{Binding Visibility, ElementName=ArchiveExplorerPanel}" Value="Visible"><Setter Property="Margin" Value="12,5,12,3"/></DataTrigger>
-   </Style.Triggers></Style></Border.Style>
+     <Style.Triggers>
+      <DataTrigger Binding="{Binding Visibility, ElementName=ArchiveExplorerPanel}" Value="Visible"><Setter Property="Tag" Value="Extract"/></DataTrigger>
+      <DataTrigger Binding="{Binding Visibility, ElementName=ExtractWorkspacePanel}" Value="Visible"><Setter Property="Tag" Value="Extract"/></DataTrigger>
+      <DataTrigger Binding="{Binding CreatingArchive}" Value="True"><Setter Property="Tag" Value="Create"/></DataTrigger>
+      <Trigger Property="Tag" Value="{x:Null}">
+       <Setter Property="Background" Value="{x:Null}"/><Setter Property="BorderThickness" Value="0"/>
+      </Trigger>
+     </Style.Triggers>
+    </Style>
+   </Border.Style>
    <UniformGrid Columns="4" IsEnabled="{Binding Idle}">
     <Button x:Name="NewArchiveButton" Click="CreateWorkspace_Click">
      <Button.Style><Style TargetType="Button" BasedOn="{StaticResource WorkspaceTab}"><Style.Triggers>
-      <DataTrigger Binding="{Binding CreatingArchive}" Value="True"><Setter Property="Tag" Value="CreateNav"/></DataTrigger>
-      <DataTrigger Binding="{Binding Visibility, ElementName=ExtractWorkspacePanel}" Value="Visible"><Setter Property="Tag" Value="ExtractNav"/></DataTrigger>
       <MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding CreatingArchive}" Value="True"/><Condition Binding="{Binding IsChecked, ElementName=CreateEncryptToggle}" Value="False"/></MultiDataTrigger.Conditions><Setter Property="Tag" Value="Active"/></MultiDataTrigger>
      </Style.Triggers></Style></Button.Style>
      <StackPanel Orientation="Horizontal"><Path Data="{StaticResource WorkspaceLayers}" Style="{StaticResource WorkspaceTabIcon}"/><TextBlock Text="압축하기" VerticalAlignment="Center"/></StackPanel>
     </Button>
     <Button x:Name="ExtractButton" Click="Open_Click" AutomationProperties.Name="압축 풀기" ToolTip="압축을 풀 파일 선택 (Ctrl+O)">
      <Button.Style><Style TargetType="Button" BasedOn="{StaticResource WorkspaceTab}"><Style.Triggers>
-      <DataTrigger Binding="{Binding CreatingArchive}" Value="True"><Setter Property="Tag" Value="CreateNav"/></DataTrigger>
-      <DataTrigger Binding="{Binding HasArchive}" Value="True"><Setter Property="Tag" Value="Active"/></DataTrigger>
-      <DataTrigger Binding="{Binding Visibility, ElementName=ExtractWorkspacePanel}" Value="Visible"><Setter Property="Tag" Value="Active"/></DataTrigger>
+      <DataTrigger Binding="{Binding Tag, ElementName=WorkspaceToolbar}" Value="Extract"><Setter Property="Tag" Value="Active"/></DataTrigger>
      </Style.Triggers></Style></Button.Style>
      <StackPanel Orientation="Horizontal"><Path Data="{StaticResource WorkspaceExtract}" Style="{StaticResource WorkspaceTabIcon}"/><TextBlock Text="압축 풀기" VerticalAlignment="Center"/></StackPanel>
     </Button>
     <Button x:Name="SecureArchiveButton" Click="StartEncryptedCreate_Click">
      <Button.Style><Style TargetType="Button" BasedOn="{StaticResource WorkspaceTab}"><Style.Triggers>
-      <DataTrigger Binding="{Binding CreatingArchive}" Value="True"><Setter Property="Tag" Value="CreateNav"/></DataTrigger>
-      <DataTrigger Binding="{Binding Visibility, ElementName=ExtractWorkspacePanel}" Value="Visible"><Setter Property="Tag" Value="ExtractNav"/></DataTrigger>
       <MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding CreatingArchive}" Value="True"/><Condition Binding="{Binding IsChecked, ElementName=CreateEncryptToggle}" Value="True"/></MultiDataTrigger.Conditions><Setter Property="Tag" Value="Active"/></MultiDataTrigger>
      </Style.Triggers></Style></Button.Style>
      <StackPanel Orientation="Horizontal"><Path Data="{StaticResource WorkspaceShield}" Style="{StaticResource WorkspaceTabIcon}"/><TextBlock Text="보안 압축" VerticalAlignment="Center"/></StackPanel>
     </Button>
-    <Button x:Name="RecoveryKeysButton" Click="RecoveryManager_Click">
-     <Button.Style><Style TargetType="Button" BasedOn="{StaticResource WorkspaceTab}"><Style.Triggers>
-      <DataTrigger Binding="{Binding CreatingArchive}" Value="True"><Setter Property="Tag" Value="CreateNav"/></DataTrigger>
-      <DataTrigger Binding="{Binding Visibility, ElementName=ExtractWorkspacePanel}" Value="Visible"><Setter Property="Tag" Value="ExtractNav"/></DataTrigger>
-     </Style.Triggers></Style></Button.Style>
+    <Button x:Name="RecoveryKeysButton" Click="RecoveryManager_Click" Style="{StaticResource WorkspaceTab}">
      <StackPanel Orientation="Horizontal"><Path Data="{StaticResource WorkspaceKey}" Style="{StaticResource WorkspaceTabIcon}"/><TextBlock Text="복구키 관리" VerticalAlignment="Center"/></StackPanel>
     </Button>
    </UniformGrid>
@@ -466,11 +397,19 @@
    <Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Active}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Grid.Style>
    <Grid Margin="8,0,8,8">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-    <WrapPanel Margin="0,0,0,6" IsEnabled="{Binding Idle}">
-     <Button x:Name="StartOpenButton" Content="열기…" Click="Open_Click" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0" ToolTip="압축 파일 열기 (Ctrl+O)"/>
-     <Button x:Name="StartCreateButton" Content="새 압축…" Click="Create_Click" Style="{StaticResource SecondaryButton}" Margin="0,0,16,0"/>
-     <Button Content="최근 파일" Click="Recent_Click" Padding="8,5"/>
-     <Button Content="즐겨찾기" Click="Favorites_Click" Padding="8,5"/>
+    <WrapPanel Margin="0,10,0,10" IsEnabled="{Binding Idle}">
+     <WrapPanel.Resources>
+      <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+       <Setter Property="MinHeight" Value="36"/>
+       <Setter Property="MinWidth" Value="88"/>
+       <Setter Property="Padding" Value="16,7"/>
+       <Setter Property="Margin" Value="0,0,8,0"/>
+      </Style>
+     </WrapPanel.Resources>
+     <Button x:Name="StartOpenButton" Content="열기" Click="Open_Click" ToolTip="압축 파일 열기 (Ctrl+O)"/>
+     <Button x:Name="StartCreateButton" Content="새 압축" Click="Create_Click"/>
+     <Button Content="최근 파일" Click="Recent_Click"/>
+     <Button Content="즐겨찾기" Click="Favorites_Click"/>
     </WrapPanel>
     <Border Grid.Row="1" BorderBrush="{DynamicResource Line}" BorderThickness="1">
      <Grid>
@@ -504,6 +443,7 @@
       </DataTrigger></Style.Triggers>
      </Style>
      <Style x:Key="ExtractHeading" TargetType="TextBlock" BasedOn="{StaticResource WorkspaceHeading}">
+      <Setter Property="FontWeight" Value="Medium"/>
       <Setter Property="FontSize" Value="16"/>
       <Style.Triggers><DataTrigger Binding="{Binding Tag, ElementName=ExtractWorkspacePanel}" Value="Compact">
        <Setter Property="FontSize" Value="16"/>
@@ -526,6 +466,7 @@
       </DataTrigger></Style.Triggers>
      </Style>
      <Style x:Key="ExtractAction" TargetType="Button" BasedOn="{StaticResource WorkspaceSecondary}">
+      <Setter Property="FontWeight" Value="Normal"/>
       <Setter Property="Padding" Value="14,9"/><Setter Property="MinHeight" Value="49"/><Setter Property="FontSize" Value="16"/>
       <Style.Triggers><DataTrigger Binding="{Binding Tag, ElementName=ExtractWorkspacePanel}" Value="Compact">
        <Setter Property="Padding" Value="6,4"/><Setter Property="MinHeight" Value="31"/><Setter Property="FontSize" Value="13"/>
@@ -572,6 +513,7 @@
         <TextBlock x:Name="ExtractArchiveName" Grid.Column="1" Grid.ColumnSpan="2"
                    Text="{Binding Active.Title}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Active.FilePath}">
          <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource ExtractHeading}">
+          <Setter Property="FontWeight" Value="SemiBold"/>
           <Setter Property="FontSize" Value="16"/>
           <Style.Triggers><DataTrigger Binding="{Binding Tag, ElementName=ExtractWorkspacePanel}" Value="Compact"><Setter Property="FontSize" Value="16"/></DataTrigger></Style.Triggers>
          </Style></TextBlock.Style>
@@ -584,7 +526,7 @@
            <TextBlock Text="분할 압축" Foreground="{DynamicResource ButtonSelectedInk}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
           </StackPanel>
          </Border>
-         <TextBlock x:Name="ExtractArchiveSummary" Text="{Binding Active.ExtractSummary}" Foreground="{DynamicResource Ink}" FontWeight="SemiBold"
+         <TextBlock x:Name="ExtractArchiveSummary" Text="{Binding Active.ExtractSummary}" Foreground="{DynamicResource Muted}" FontWeight="Normal"
                     TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
         </DockPanel>
         <Button x:Name="ExtractWorkspaceChangeFile" Grid.Row="1" Grid.Column="2" Click="Open_Click" IsEnabled="{Binding Idle}" Margin="0,4,0,0"
@@ -604,7 +546,7 @@
        <StackPanel x:Name="ExtractContentsTitleGroup" Orientation="Horizontal" Margin="0,0,0,17">
         <Path Data="{StaticResource WorkspaceLayers}" Style="{StaticResource ExtractLargeIcon}"/>
         <TextBlock Text="압축 내용" Style="{StaticResource ExtractHeading}"/>
-        <TextBlock Text="{Binding Active.ContentsCount}" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource ButtonSelectedInk}" FontWeight="SemiBold"/>
+        <TextBlock Text="{Binding Active.ContentsCount}" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource ButtonSelectedInk}" FontWeight="Normal"/>
        </StackPanel>
        <Border Grid.Row="1" Background="{DynamicResource ButtonSelectedFill}" CornerRadius="12,12,0,0">
         <Border.Style><Style TargetType="Border"><Setter Property="Height" Value="40"/><Style.Triggers>
@@ -612,19 +554,20 @@
         </Style.Triggers></Style></Border.Style>
         <Grid x:Name="ExtractContentsHeader" HorizontalAlignment="Left">
          <Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-         <TextBlock Text="이름" FontWeight="SemiBold" Margin="80,0,0,0" VerticalAlignment="Center"/>
+         <TextBlock Text="이름" FontWeight="Normal" Margin="80,0,0,0" VerticalAlignment="Center"/>
          <Border Grid.Column="1" BorderBrush="{DynamicResource Line}" BorderThickness="1,0,0,0" Margin="0,7">
-          <TextBlock Text="크기" FontWeight="SemiBold" VerticalAlignment="Center" TextAlignment="Center"/>
+          <TextBlock Text="크기" FontWeight="Normal" VerticalAlignment="Center" TextAlignment="Center"/>
          </Border>
         </Grid>
        </Border>
        <Grid Grid.Row="2">
-        <TreeView x:Name="ExtractContentsTree" ItemsSource="{Binding Active.ArchiveContents}" Padding="0" Tag="{Binding Tag, ElementName=ExtractWorkspacePanel}" Loaded="ExtractContentsTree_Loaded"
+        <TreeView x:Name="ExtractContentsTree" Padding="0" Tag="{Binding Tag, ElementName=ExtractWorkspacePanel}" Loaded="ExtractContentsTree_Loaded"
                   BorderThickness="0" Background="Transparent" Foreground="{DynamicResource Ink}" IsEnabled="{Binding HasArchive}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
                   VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" AutomationProperties.Name="압축 내용">
          <TreeView.Style><Style TargetType="TreeView">
           <Setter Property="FontSize" Value="16"/>
           <Style.Triggers>
+           <Trigger Property="IsVisible" Value="True"><Setter Property="ItemsSource" Value="{Binding Active.ArchiveContents}"/></Trigger>
            <Trigger Property="Tag" Value="Compact"><Setter Property="FontSize" Value="13"/></Trigger>
            <DataTrigger Binding="{Binding Active.IsIncompleteSplit}" Value="True"><Setter Property="Visibility" Value="Hidden"/></DataTrigger>
           </Style.Triggers>
@@ -698,10 +641,10 @@
                 </Viewbox>
                </Border>
               </Grid>
-              <TextBlock Text="{Binding Entry.Name}" Foreground="{DynamicResource Ink}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Entry.Item.FullName}" VerticalAlignment="Center"/>
+              <TextBlock Text="{Binding Entry.Name}" Foreground="{DynamicResource Ink}" FontWeight="Normal" TextTrimming="CharacterEllipsis" ToolTip="{Binding Entry.Item.FullName}" VerticalAlignment="Center"/>
              </DockPanel>
             </Grid>
-            <TextBlock Grid.Column="1" Text="{Binding SizeText}" Foreground="{DynamicResource Ink}" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center" Margin="4,0,29,0"/>
+            <TextBlock Grid.Column="1" Text="{Binding SizeText}" Foreground="{DynamicResource Muted}" FontWeight="Normal" TextAlignment="Right" VerticalAlignment="Center" Margin="4,0,29,0"/>
            </Grid>
           </HierarchicalDataTemplate>
          </TreeView.ItemTemplate>
@@ -1192,7 +1135,7 @@
         </StackPanel>
          <DockPanel Margin="0,0,7,0">
           <Button x:Name="BrowseCreateOutputButton" DockPanel.Dock="Right" Click="BrowseCreateOutput_Click" Margin="6,0,0,0"
-                  IsEnabled="{Binding Idle}" VerticalAlignment="Center"
+                  IsEnabled="{Binding Idle}" VerticalAlignment="Center" Padding="0"
                   ToolTip="저장 위치 찾아보기" AutomationProperties.Name="압축 파일 저장 위치 찾아보기">
            <Button.Style><Style TargetType="Button" BasedOn="{StaticResource CreateSourceAction}">
             <Setter Property="Width" Value="64"/><Setter Property="Height" Value="40"/>
@@ -1200,7 +1143,14 @@
              <Setter Property="Width" Value="36"/><Setter Property="Height" Value="33"/>
             </DataTrigger></Style.Triggers>
            </Style></Button.Style>
-           <Path Data="{StaticResource WorkspaceFolder}" Style="{StaticResource WorkspaceActionIcon}" Stroke="#0878F4" Width="22" Height="22" Margin="0"/>
+           <Path Data="{StaticResource WorkspaceFolder}" Stroke="#0878F4" Margin="0">
+            <Path.Style><Style TargetType="Path" BasedOn="{StaticResource WorkspaceActionIcon}">
+             <Setter Property="Width" Value="22"/><Setter Property="Height" Value="22"/>
+             <Style.Triggers><DataTrigger Binding="{Binding Tag, ElementName=CreateExplorerPanel}" Value="Compact">
+              <Setter Property="Width" Value="16"/><Setter Property="Height" Value="16"/>
+             </DataTrigger></Style.Triggers>
+            </Style></Path.Style>
+           </Path>
           </Button>
           <Grid>
           <TextBox x:Name="CreateOutputInput" IsEnabled="{Binding Idle}" TextChanged="CreateDestination_Changed"
@@ -1340,11 +1290,10 @@
             <TextBlock Text="ⓘ" FontSize="13" Foreground="#7892BA" Margin="7,0,0,0" ToolTip="암호를 해제하기 전에는 파일 목록을 볼 수 없습니다."/>
            </StackPanel>
            <WrapPanel Style="{StaticResource CreateOptionGroup}" Visibility="{Binding IsChecked, ElementName=CreateEncryptToggle, Converter={StaticResource VisibleWhenTrue}}" Margin="0,3,0,0">
-           <StackPanel Orientation="Horizontal">
-            <CheckBox x:Name="CreateRecoveryCheck" Content="개인 복구키 사용" Style="{StaticResource PageFixedCheck}" IsEnabled="{Binding IsChecked, ElementName=CreateEncryptToggle}" Checked="CreateRecoverySelection_Changed" Unchecked="CreateRecoverySelection_Changed" FontSize="11" FontWeight="SemiBold"/>
-            <Button x:Name="CreateManageRecoveryButton" Content="ⓘ" AutomationProperties.Name="복구키 관리" Click="RecoveryManager_Click" FontSize="13" Foreground="#7892BA" Background="Transparent" BorderThickness="0" Padding="0" Margin="7,0,0,0"/>
-           </StackPanel>
-           <TextBlock x:Name="CreateRecoveryStatus" Text="기본 복구키 미설정" FontSize="10" Foreground="{DynamicResource Muted}" Margin="20,2,0,0" TextWrapping="Wrap"/>
+           <CheckBox x:Name="CreateRecoveryCheck" Content="개인 복구키 사용" Style="{StaticResource PageFixedCheck}" IsChecked="False" Checked="CreateRecoverySelection_Changed" Unchecked="CreateRecoverySelection_Changed" FontSize="11" FontWeight="SemiBold"/>
+           <Button x:Name="CreateManageRecoveryButton" AutomationProperties.Name="복구키 관리" Click="RecoveryManager_Click" Foreground="{DynamicResource Accent}" Padding="3,1" Margin="7,0,0,0">
+            <TextBlock x:Name="CreateRecoveryStatus" FontSize="11" MaxWidth="158" TextTrimming="CharacterEllipsis" TextDecorations="Underline"/>
+           </Button>
            </WrapPanel>
          <StackPanel Orientation="Horizontal" Margin="0,5,0,0"
                      ToolTip="새 압축 파일을 다시 풀어 파일과 폴더 목록 및 SHA-256을 대조한 후 저장합니다.">
@@ -1399,6 +1348,15 @@
      <TextBlock Text="{Binding Message}" ToolTip="{Binding Message}" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
     </DockPanel>
    </DockPanel>
+  </Border>
+  <Border x:Name="OpeningBanner" Grid.Row="2" Panel.ZIndex="100" Visibility="Collapsed"
+          HorizontalAlignment="Center" VerticalAlignment="Center" Width="380" Padding="20"
+          Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" TextElement.Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" BorderBrush="#5699DF" BorderThickness="1" CornerRadius="12">
+   <StackPanel>
+    <TextBlock x:Name="OpeningLabel" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+    <ProgressBar Height="5" Margin="0,14" IsIndeterminate="{Binding Busy}"/>
+    <Button x:Name="OpeningCancel" Content="열기 취소" HorizontalAlignment="Right" Padding="14,5" Click="Cancel_Click"/>
+   </StackPanel>
   </Border>
  </Grid></Border>
 </Window>

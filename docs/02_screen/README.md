@@ -2,6 +2,8 @@
 
 [상위 문서 목차](../README.md)
 
+[로고와 압축 파일 아이콘 원본](brand/README.md) · [크기별 미리보기](brand/archive-icons.png)
+
 메뉴·화면 정의·목업·캡처 문서를 관리합니다. 문서 추가·이동 시 이 목차를 갱신합니다.
 
 - [화면 명세](../01_feature/DIMZIP_SCREEN_SPEC.md)

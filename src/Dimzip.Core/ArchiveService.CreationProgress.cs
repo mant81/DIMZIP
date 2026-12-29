@@ -14,6 +14,7 @@ public sealed partial class ArchiveService
         private long lastReported;
         private int stageNumber;
         private bool hasBegun;
+        private bool firstTransferReported;
 
         public void Begin(ArchiveOperationPhase newPhase, long? itemCount)
         {
@@ -28,6 +29,7 @@ public sealed partial class ArchiveService
             completedBytes = 0;
             item = null;
             itemLength = null;
+            firstTransferReported = false;
             Report();
         }
 
@@ -63,7 +65,12 @@ public sealed partial class ArchiveService
 
         private void ReportIfDue()
         {
-            if (FrameworkIO.TickCount64() - lastReported >= 100) Report();
+            if (!firstTransferReported && bytes >= 1024 * 1024)
+            {
+                firstTransferReported = true;
+                Report();
+            }
+            else if (FrameworkIO.TickCount64() - lastReported >= 100) Report();
         }
 
         private void Report()

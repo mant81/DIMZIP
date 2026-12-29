@@ -27,27 +27,8 @@
     <DrawingImage x:Key="FilePlusWhiteLineIcon"><DrawingImage.Drawing><DrawingGroup><GeometryDrawing Brush="Transparent" Geometry="M 12,4 L 37,4 L 51,18 L 51,56 L 12,56 Z M 37,4 L 37,18 L 51,18 M 31,34 L 31,49 M 23.5,41.5 L 38.5,41.5"><GeometryDrawing.Pen><Pen Brush="White" Thickness="3" StartLineCap="Round" EndLineCap="Round" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing></DrawingGroup></DrawingImage.Drawing></DrawingImage>
     <DrawingImage x:Key="FolderLineIcon"><DrawingImage.Drawing><DrawingGroup><GeometryDrawing Brush="Transparent" Geometry="M 5,15 L 5,8 L 24,8 L 32,16 L 59,16 L 59,52 L 5,52 Z"><GeometryDrawing.Pen><Pen Brush="#087AE8" Thickness="3" StartLineCap="Round" EndLineCap="Round" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing></DrawingGroup></DrawingImage.Drawing></DrawingImage>
     <DrawingImage x:Key="ShieldLineIcon"><DrawingImage.Drawing><DrawingGroup><GeometryDrawing Brush="Transparent" Geometry="M 32,5 L 53,13 L 51,31 C 49,42 42,50 32,56 C 22,50 15,42 13,31 L 11,13 Z M 23,31 L 29,37 L 41,24"><GeometryDrawing.Pen><Pen Brush="#079BA7" Thickness="3" StartLineCap="Round" EndLineCap="Round" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing></DrawingGroup></DrawingImage.Drawing></DrawingImage>
-    <DrawingImage x:Key="DimzipLogo"><DrawingImage.Drawing><DrawingGroup>
-      <GeometryDrawing Brush="#0866D8" Geometry="M 32,35 L 59,49 L 32,64 L 5,49 Z"/>
-      <GeometryDrawing Brush="#168DF2" Geometry="M 5,49 L 32,64 L 32,56 L 5,41 Z"/>
-      <GeometryDrawing Brush="#0758C6" Geometry="M 32,64 L 59,49 L 59,41 L 32,56 Z"/>
-      <GeometryDrawing Brush="#0877EB" Geometry="M 32,23 L 59,37 L 32,52 L 5,37 Z"/>
-      <GeometryDrawing Brush="#27BDF8" Geometry="M 5,37 L 32,52 L 32,44 L 5,29 Z"/>
-      <GeometryDrawing Brush="#0868D9" Geometry="M 32,52 L 59,37 L 59,29 L 32,44 Z"/>
-      <GeometryDrawing Brush="#078AF0" Geometry="M 32,3 L 59,18 L 32,34 L 5,18 Z"/>
-      <GeometryDrawing Brush="#48D2FF" Geometry="M 32,3 L 59,18 L 32,34 L 5,18 Z"/>
-      <GeometryDrawing Brush="#53D8FF" Geometry="M 5,18 L 32,34 L 32,42 L 5,26 Z"/>
-      <GeometryDrawing Brush="#0877E8" Geometry="M 32,34 L 59,18 L 59,26 L 32,42 Z"/>
-      <GeometryDrawing Brush="#B8F1FF" Geometry="M 13,16 L 32,6 L 52,17 L 32,28 Z"/>
-      <GeometryDrawing Brush="#E5FBFF" Geometry="M 13,16 L 32,6 L 39,10 L 20,21 Z"/>
-    </DrawingGroup></DrawingImage.Drawing></DrawingImage>
-    <DrawingImage x:Key="ArchiveIcon"><DrawingImage.Drawing><DrawingGroup>
-      <GeometryDrawing Brush="#087BFF" Geometry="M 2,9 L 18,2 34,9 34,29 18,37 2,29 Z"/>
-      <GeometryDrawing Brush="#43B7FF" Geometry="M 2,9 L 18,2 34,9 18,17 Z"/>
-      <GeometryDrawing Brush="#0061D8" Geometry="M 18,17 L 34,9 34,29 18,37 Z"/>
-      <GeometryDrawing Brush="#C4EEFF" Geometry="M 9,6 L 25,13 25,20 21,22 21,15 6,8 Z"/>
-      <GeometryDrawing Brush="White" Geometry="M 16,18 L 20,18 20,24 24,24 24,27 20,27 20,33 16,33 16,27 11,27 11,24 16,24 Z"/>
-    </DrawingGroup></DrawingImage.Drawing></DrawingImage>
+    <BitmapImage x:Key="DimzipLogo" UriSource="/Dimzip;component/Assets/MainMark.png"/>
+    <BitmapImage x:Key="ArchiveIcon" UriSource="/Dimzip;component/Assets/MainMark.png"/>
     <DrawingImage x:Key="FolderIcon"><DrawingImage.Drawing><DrawingGroup>
       <GeometryDrawing Brush="#EDA800" Geometry="M 1,7 Q 1,3 5,3 L 13,3 17,7 29,7 Q 32,7 32,10 L 32,25 1,25 Z"/>
       <GeometryDrawing Geometry="M 1,10 Q 1,8 4,8 L 29,8 Q 32,8 32,11 L 32,25 Q 32,28 29,28 L 4,28 Q 1,28 1,25 Z"><GeometryDrawing.Brush><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FFD961"/><GradientStop Color="#FFC334" Offset="1"/></LinearGradientBrush></GeometryDrawing.Brush></GeometryDrawing>

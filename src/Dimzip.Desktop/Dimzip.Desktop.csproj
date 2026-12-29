@@ -14,7 +14,9 @@
     <ApplicationIcon>Assets\Dimzip.ico</ApplicationIcon>
     <Product>DIMZIP</Product>
     <Description>DIMZIP Windows archive manager</Description>
-    <Version>0.1.14</Version>
+    <Company>AAStudio.kr</Company>
+    <Copyright>Copyright © 2026 AAStudio.kr</Copyright>
+    <Version>0.1.46</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
   <ItemGroup>
@@ -22,7 +24,8 @@
     <PackageReference Include="PolySharp" Version="1.15.0" PrivateAssets="all" />
     <ProjectReference Include="..\Dimzip.Core\Dimzip.Core.csproj" />
     <Resource Include="Assets\Dimzip.ico" />
-    <Resource Include="Assets\MainHero.png;Assets\MainMark.png" />
+    <EmbeddedResource Include="..\..\installer\icons\*.ico" LogicalName="ArchiveIcons.%(Filename)%(Extension)" />
+    <Resource Include="Assets\MainMark.png" />
     <EmbeddedResource Include="..\..\docs\10_test\DIMZIP_PERFORMANCE_RESULTS.md" LogicalName="DIMZIP_PERFORMANCE_RESULTS.md" />
     <None Update="SharpCompress-LICENSE.txt;BouncyCastle-LICENSE.txt;SharpZipLib-LICENSE.txt;DotNet-LICENSE.txt;DotNet-ThirdPartyNotices.txt;WPF-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

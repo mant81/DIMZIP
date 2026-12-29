@@ -34,7 +34,7 @@
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
      <Button x:Name="DiscardDraftButton" Content="작업 닫기" Style="{StaticResource SecondaryButton}" Click="DiscardDraft_Click"
              MinHeight="36" Padding="15,6" FontSize="13"/>
-     <Button x:Name="KeepEditingButton" Content="계속 편집" Style="{StaticResource PrimaryButton}" Click="KeepEditing_Click"
+     <Button x:Name="KeepEditingButton" Content="계속 작업" Style="{StaticResource PrimaryButton}" Click="KeepEditing_Click"
              MinHeight="36" Padding="15,6" FontSize="13" Margin="8,0,0,0" IsDefault="True" IsCancel="True"/>
     </StackPanel>
    </Border>

@@ -38,9 +38,11 @@ public partial class RecoveryKeyManagerWindow : Window
         EmptyKeyList.Visibility = keys.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         var current = keys.SingleOrDefault(item => item.IsDefault);
         ClearDefaultKeyButton.IsEnabled = current is not null;
-        Status.Text = message ?? (current is null
-            ? "기본 키를 지정하면 새 암호화 DIMZ에 복구 권한이 등록됩니다."
-            : $"기본 키: {current.Alias} · 새 암호화 DIMZ에 사용");
+        DefaultSummary.Text = current is null ? "기본 키 없음" : $"기본 키  {current.Alias}";
+        DefaultSummary.ToolTip = current?.Id;
+        KeyCount.Text = $"등록된 복구키 {keys.Count}개";
+        Status.Text = message ?? "";
+        if (SelectedKey is { } selected) KeyList.ScrollIntoView(selected);
     }
 
     private async void Generate_Click(object sender, RoutedEventArgs e)
@@ -99,11 +101,15 @@ public partial class RecoveryKeyManagerWindow : Window
             "기본 복구키 지정", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (answer != MessageBoxResult.Yes) return;
         store.SetDefault(key.Id);
-        Refresh(key.Id);
+        Refresh(key.Id, "선택한 키를 기본 키로 지정했습니다.");
     });
 
     private void ClearDefault_Click(object sender, RoutedEventArgs e) => Run(() =>
     {
+        var current = KeyList.Items.OfType<RecoveryKeyInfo>().SingleOrDefault(item => item.IsDefault);
+        if (current is null) return;
+        if (MessageBox.Show(this, $"‘{current.Alias}’을 기본 키에서 해제할까요?\n기존 파일의 복구 권한은 유지됩니다.",
+                "기본 복구키 해제", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         store.SetDefault(null);
         Refresh(message: "자동 등록을 해제했습니다. 이미 등록된 파일의 복구 권한은 유지됩니다.");
     });

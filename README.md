@@ -1,5 +1,7 @@
 # DIMZIP (딤집)
 
+[<img src="docs/02_screen/brand/MainMark.png" width="56" alt="DIMZIP 로고">](docs/02_screen/brand/README.md)
+
 Windows용 아카이브 관리 앱. C# · .NET Framework 4.8.1 · WPF · MVVM.
 
 **최우선 기준은 압축 파일의 무결성과 정상 해제입니다.** 생성·수정 시 전체 데이터를 다시 해제해 CRC·원본 SHA-256·파일 및 폴더 목록을 비교한 뒤 저장합니다. 해제한 임시 파일도 저장 후 재확인하며, 실패·취소 시 원본 보존을 우선합니다.
@@ -27,6 +29,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File build-installer.ps1 -Compile
 ```
 
 배포 실행 파일은 `release/app/Dimzip.exe`, 후보 빌드는 `release/app-candidate/Dimzip.exe`, 설치 파일은 `release/setup/dimzip_inst_x64_<버전>.exe`입니다. 직접 배포할 때는 설정 파일과 DLL을 포함한 앱 폴더 전체를 보관하세요. EXE와 MSI 설치 파일은 Windows 시스템의 64비트 Program Files 폴더 아래 `DimZip`에 설치하며 관리자 권한이 필요합니다. 기본 Windows 구성의 설치 경로는 `C:\Program Files\DimZip`입니다.
+
+EXE 설치 마법사에서 한국어 또는 영어를 선택하면 MIT 라이선스 동의 화면, 설치 옵션, 시작 메뉴와 보내기 바로가기에 해당 언어가 적용됩니다. 앱 화면은 한국어로 유지됩니다.
 
 설치 파일 빌드는 기본적으로 앱을 `release/app-installer`에 게시합니다. 같은 파일로 MSI를 만들려면 EXE 빌드 후 다음 명령을 실행하세요.
 
@@ -67,6 +71,7 @@ dotnet run --project src/Dimzip.Desktop
 ## 구현 범위
 
 - 폴더 탐색, 압축 내부 검색, 정렬, 다중 선택, 빠른 풀기
+- APK 파일은 확장자를 바꾸지 않고 열기·ZIP 데이터 검사·해제가 가능합니다. Android 앱 서명 검증과 APK 편집·생성은 지원하지 않습니다.
 - ZIP 열기·생성·해제·추가·삭제·CRC 무결성 검사, 비동기 작업과 취소
 - TAR, TAR.GZ 및 TGZ 생성·열기·해제. 파일별 체크섬이 없는 TAR의 검사 결과는 확인 불가로 표시합니다. RAR은 읽기·해제를 지원하며 생성은 지원하지 않습니다. GZ, BZ2, XZ, ZST/ZSTD는 단일 파일 압축의 열기·해제를 지원합니다. TAR.BZ2, TAR.XZ, TAR.ZST와 다중 멤버 GZip은 지원하지 않습니다.
 - 최근 파일·즐겨찾기·작업 기록, 창 크기 저장

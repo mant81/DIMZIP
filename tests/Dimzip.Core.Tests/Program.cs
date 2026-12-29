@@ -128,8 +128,64 @@ try
     File.WriteAllText(input, "안녕하세요 DIMZIP " + new string('z', 1000));
     var archive = Path.Combine(root, "sample.zip");
     await engine.CreateAsync(archive, [input]);
+    var quickMp4=Path.Combine(root,"영상 복사본.MP4");
+    var mediaBytes=new byte[1024*1024+29];
+    new Random(807).NextBytes(mediaBytes);
+    File.WriteAllBytes(quickMp4,mediaBytes);
+    foreach(var format in new[]{".7z",".zip"})
+    {
+        var packed=quickMp4+format;
+        var unpacked=packed+"-restored";
+        var damagedWriter=new ArchiveService { Checkpoint=(stage,path)=>{
+            if(stage!=ArchiveCheckpoint.AfterArchiveWrite) return;
+            using var stream=File.Open(path,FileMode.Open,FileAccess.ReadWrite);
+            stream.Position=stream.Length/2;
+            var value=stream.ReadByte();
+            stream.Position--;
+            stream.WriteByte((byte)(value^1));
+        }};
+        await Reject(()=>damagedWriter.CreateQuickAsync(packed,quickMp4,default),format+" rejects corrupted staged MP4");
+        using var stop=new CancellationTokenSource();
+        var stoppedWriter=new ArchiveService { Checkpoint=(stage,_)=>{
+            if(stage==ArchiveCheckpoint.BeforeArchivePublish) stop.Cancel();
+        }};
+        await Reject(()=>stoppedWriter.CreateQuickAsync(packed,quickMp4,stop.Token),format+" cancels before MP4 publication");
+        await Reject(()=>new ArchiveService(new ArchiveLimits(MaxEntryBytes:32)).CreateQuickAsync(packed,quickMp4,default),
+            format+" enforces quick MP4 size limits");
+        Check(!File.Exists(packed) && File.ReadAllBytes(quickMp4).SequenceEqual(mediaBytes),format+" preserves MP4 on failure");
+        await engine.CreateQuickAsync(packed,quickMp4,default);
+        await engine.ExtractAsync(packed,unpacked);
+        Check(File.ReadAllBytes(Path.Combine(unpacked,Path.GetFileName(quickMp4))).SequenceEqual(mediaBytes),
+            format+" restores quick MP4 exactly");
+    }
+    var apk = Path.Combine(root, "application.APK");
+    using (var zip = ZipFile.Open(apk, ZipArchiveMode.Create))
+    {
+        using (var manifest = new StreamWriter(zip.CreateEntry("AndroidManifest.xml").Open())) manifest.Write("<manifest/>");
+        zip.CreateEntryFromFile(input, "assets/hello.txt", CompressionLevel.NoCompression);
+    }
+    var apkOriginal = File.ReadAllBytes(apk);
+    var apkFiles = (await engine.OpenAsync(apk)).Items.Where(x => !x.IsDirectory).ToArray();
+    Check(apkFiles.Length == 2 && apkFiles.All(x => x.Integrity == IntegrityState.NotChecked), "APK listing remains unchecked");
+    Check((await engine.TestAsync(apk)).Items.Where(x => !x.IsDirectory).All(x => x.Integrity == IntegrityState.Passed), "APK verifies ZIP data");
+    var apkOut = Path.Combine(root, "apk-out");
+    await engine.ExtractAsync(apk, apkOut);
+    Check(File.ReadAllText(Path.Combine(apkOut, "AndroidManifest.xml")) == "<manifest/>" &&
+        File.ReadAllBytes(Path.Combine(apkOut, "assets", "hello.txt")).SequenceEqual(File.ReadAllBytes(input)), "APK restores nested assets and manifest");
+    await Reject(() => engine.AddAsync(apk, [input]), "APK rejects ZIP edits");
+    Check(File.ReadAllBytes(apk).SequenceEqual(apkOriginal), "APK source remains unchanged");
+    await Reject(() => engine.CreateAsync(Path.Combine(root, "new.apk"), [input]), "APK creation is unsupported");
     var sevenZip = Path.Combine(root, "sample.7z");
     await engine.CreateAsync(sevenZip, [input]);
+    var disguised = Path.Combine(root, "seven-with-zip-extension.zip");
+    File.Copy(sevenZip, disguised);
+    Check((await engine.OpenAsync(disguised)).IsSevenZip, "7Z signature overrides a ZIP extension");
+    Check((await engine.TestAsync(disguised)).Items.Single().Integrity == IntegrityState.Passed, "Disguised 7Z verifies through the 7Z reader");
+    var disguisedOut = Path.Combine(root, "disguised-out");
+    await engine.ExtractAsync(disguised, disguisedOut);
+    Check(File.ReadAllBytes(Path.Combine(disguisedOut, Path.GetFileName(input))).SequenceEqual(File.ReadAllBytes(input)), "Disguised 7Z extracts the original bytes");
+    await Reject(() => engine.AddAsync(disguised, [input]), "Disguised 7Z rejects ZIP edits");
+    Check(File.ReadAllBytes(disguised).SequenceEqual(File.ReadAllBytes(sevenZip)), "Rejected edit preserves the 7Z bytes");
     using (var sevenArchive = SevenZipArchive.OpenArchive(sevenZip))
     using (var sevenData = sevenArchive.Entries.Single().OpenEntryStream())
     using (var restored = new MemoryStream())

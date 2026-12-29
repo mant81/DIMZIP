@@ -6,6 +6,15 @@ namespace Dimzip.Desktop;
 
 public partial class App : Application
 {
+    // Read the archive listing in parallel with WPF resource and window initialization.
+    private readonly string[] startupArgs = Environment.GetCommandLineArgs().Skip(1).ToArray();
+    private InitialListing? startupListing;
+
+    public App() => startupListing = InitialListing.Start(startupArgs);
+
+    internal InitialListing? TakeStartupListing(string[] args)
+        => args.SequenceEqual(startupArgs) ? Interlocked.Exchange(ref startupListing, null) : null;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
