@@ -27,9 +27,7 @@
     </Style></StackPanel.Style>
     <TextBlock x:Name="ElapsedText" Foreground="{DynamicResource Muted}" Text="00:00"/>
     <TextBlock x:Name="RemainingText" Margin="12,0,0,0" Foreground="{DynamicResource Muted}" Visibility="Collapsed"
-               ToolTip="입력 크기와 단계별 처리 속도를 바탕으로 추정한 시간입니다."/>
-    <TextBlock x:Name="EstimatedExtractionText" Margin="16,0,0,0" Foreground="{DynamicResource Muted}" Visibility="Collapsed"
-               ToolTip="보관 파일 크기와 확인 가능한 항목 정보를 기준으로 계산했습니다. 저장 장치 속도와 압축률에 따라 달라질 수 있습니다."/>
+               ToolTip="지금까지의 처리 속도와 남은 양을 바탕으로 추정한 시간입니다."/>
    </StackPanel>
   </Grid>
   <DockPanel Margin="0,12,0,0" LastChildFill="True">

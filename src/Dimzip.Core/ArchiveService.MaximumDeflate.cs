@@ -16,7 +16,7 @@ public sealed partial class ArchiveService
 
     private sealed class StandardZipWriter(string path, CompressionLevel compression) : IZipWriter
     {
-        public ZipArchive Archive { get; } = System.IO.Compression.ZipFile.Open(path, ZipArchiveMode.Create);
+        public ZipArchive Archive { get; } = System.IO.Compression.ZipFile.Open(Dimzip.LongPaths.LongPath.Extend(path), ZipArchiveMode.Create);
         public void AddDirectory(string name) => Archive.CreateEntry(name);
         public Stream OpenFile(string name, DateTime? modified, long length)
         {

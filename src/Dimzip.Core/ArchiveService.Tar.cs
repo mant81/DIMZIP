@@ -70,6 +70,7 @@ public sealed partial class ArchiveService
                         var entry = LegacyTar.TarEntry.CreateTarEntry(file.Name);
                         entry.ModTime = file.Modified.ToUniversalTime();
                         entry.Size = file.IsDirectory ? 0 : new FileInfo(file.Source).Length;
+                        WriteLongTarName(writer, entry);
                         writer.PutNextEntry(entry);
                         if (!file.IsDirectory)
                         {
@@ -109,6 +110,24 @@ public sealed partial class ArchiveService
             File.Move(temporary, output);
         }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
+    }
+
+    // SharpZipLib counts characters as bytes here and fails on Korean names over 512 bytes, so write the GNU record directly.
+    private static void WriteLongTarName(LegacyTar.TarOutputStream writer, LegacyTar.TarEntry entry)
+    {
+        var name = System.Text.Encoding.UTF8.GetBytes(entry.Name + "\0");
+        if (name.Length <= 100) return;
+        var record = LegacyTar.TarEntry.CreateTarEntry("././@LongLink");
+        record.TarHeader.TypeFlag = LegacyTar.TarHeader.LF_GNU_LONGNAME;
+        record.Size = name.Length;
+        writer.PutNextEntry(record);
+        writer.Write(name, 0, name.Length);
+        writer.CloseEntry();
+        // Readers take the name from the record above; the header keeps only its start.
+        var shortened = entry.Name;
+        while (System.Text.Encoding.UTF8.GetByteCount(shortened) > 99) shortened = shortened.Substring(0, shortened.Length - (char.IsLowSurrogate(shortened[^1]) ? 2 : 1));
+        // A trailing separator would turn a file into a folder.
+        entry.Name = shortened.TrimEnd('/');
     }
 
     private ExtractEntry[] TarEntries(IArchive archive, long compressedLength)
@@ -171,7 +190,7 @@ public sealed partial class ArchiveService
         if (!gzip)
         {
             ValidateTarStructure(path, token);
-            return new(TarArchive.OpenArchive(path, options), null);
+            return new(TarArchive.OpenArchive(Dimzip.LongPaths.LongPath.Extend(path), options), null);
         }
         var temporary = Path.Combine(Path.GetTempPath(), "dimzip-tar-" + Guid.NewGuid().ToString("N") + ".tar");
         try
@@ -205,7 +224,7 @@ public sealed partial class ArchiveService
                 if (BinaryPrimitives.ReadUInt32LittleEndian(trailer) != ~crc || BinaryPrimitives.ReadUInt32LittleEndian(trailer[4..]) != unchecked((uint)length)) throw new InvalidDataException("GZip 체크섬 또는 크기가 일치하지 않습니다.");
             }
             ValidateTarStructure(temporary, token);
-            return new(TarArchive.OpenArchive(temporary, options), temporary);
+            return new(TarArchive.OpenArchive(Dimzip.LongPaths.LongPath.Extend(temporary), options), temporary);
         }
         catch { if (File.Exists(temporary)) File.Delete(temporary); throw; }
     }

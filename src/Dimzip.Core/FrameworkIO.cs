@@ -75,7 +75,7 @@ internal static class FrameworkIO
         internal static readonly FieldInfo Flags = Field("_generalPurposeBitFlag");
         private static FieldInfo Field(string name) =>
             typeof(ZipArchiveEntry).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)
-                ?? throw new NotSupportedException("ZIP ?? ??? ????. " + name);
+                ?? throw new NotSupportedException("ZIP 내부 정보를 읽을 수 없습니다. " + name);
     }
 
     extension(ZipArchiveEntry entry)

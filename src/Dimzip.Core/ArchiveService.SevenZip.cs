@@ -75,7 +75,7 @@ public sealed partial class ArchiveService
     }
     private ArchiveDocument ReadSevenZip(string path, bool test, CancellationToken token)
     {
-        using var archive = SevenZipArchive.OpenArchive(path);
+        using var archive = SevenZipArchive.OpenArchive(Dimzip.LongPaths.LongPath.Extend(path));
         var entries = archive.Entries.ToArray();
         ValidateSevenZipForRead(entries, path, token);
         var items = new Dictionary<string, ArchiveItem>(StringComparer.Ordinal);

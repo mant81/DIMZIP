@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 
 [assembly: InternalsVisibleTo("Dimzip.Core.Tests")]
+[assembly: InternalsVisibleTo("Dimzip")]
 
 namespace Dimzip.Core;
 
@@ -9,6 +10,6 @@ internal enum ArchiveCheckpoint
 {
     AfterArchiveWrite,
     BeforeArchivePublish,
-    BeforeExtractMove,
+    AfterExtractWrite, BeforeExtractMove,
     AfterExtractMove
 }

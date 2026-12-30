@@ -208,7 +208,7 @@ public sealed partial class ArchiveService
             progress?.Report(ArchiveOperationPhase.Verifying);
             detail?.Begin(ArchiveOperationPhase.Verifying, null);
             Checkpoint?.Invoke(ArchiveCheckpoint.AfterArchiveWrite, temporary);
-            using (var archive = SevenZipArchive.OpenArchive(temporary))
+            using (var archive = SevenZipArchive.OpenArchive(Dimzip.LongPaths.LongPath.Extend(temporary)))
             {
                 var entries = archive.Entries.ToArray();
                 if (entries.Length != files.Count || entries.Any(x => x.Key == null || !names.Contains(x.IsDirectory ? x.Key.TrimEnd('/') + "/" : x.Key)))
@@ -317,7 +317,7 @@ public sealed partial class ArchiveService
         }
         if (IsSevenZipInput(archive))
         {
-            using var seven = SevenZipArchive.OpenArchive(archive);
+            using var seven = SevenZipArchive.OpenArchive(Dimzip.LongPaths.LongPath.Extend(archive));
             var entries = seven.Entries.ToArray();
             ValidateSevenZipForRead(entries, archive, cancellationToken);
             var compressedLength = new FileInfo(archive).Length;
@@ -371,16 +371,25 @@ public sealed partial class ArchiveService
         var drive = new DriveInfo(Path.GetPathRoot(root)!);
         if (drive.IsReady && drive.AvailableFreeSpace < expanded) throw new IOException("압축을 풀 임시 저장 공간이 부족합니다. 대상 드라이브의 여유 공간을 확인해 주세요.");
         var targets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var checkedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var entry in entries)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var target = SafeTarget(root, entry.FullName);
             if (!targets.Add(target)) throw new InvalidDataException("중복된 압축 경로가 있습니다.");
+            if (entry.FullName.Split('/', '\\').Any(part => part.Length > 255))
+                throw new PathTooLongException($"파일이나 폴더 이름 하나가 255자를 넘어 Windows에서 만들 수 없습니다: {entry.FullName}");
             if (((entry.ExternalAttributes >> 16) & 0xF000) == 0xA000) throw new InvalidDataException("심볼릭 링크 항목은 해제할 수 없습니다.");
-            RejectLinks(target);
+            RejectLinks(target, checkedPaths);
             if (File.Exists(target) && !overwrite) throw new IOException($"파일이 이미 있습니다: {entry.FullName}");
             if (!entry.IsDirectory && Directory.Exists(target)) throw new IOException("파일과 폴더 경로가 충돌합니다.");
         }
+        if (!overwrite)
+        {
+            ExtractInPlace(entries, root, newDirectory, cancellationToken);
+            return;
+        }
+        // Existing files may be replaced: prepare everything beside the folder first so they can be restored.
         var parent = Directory.GetParent(root)?.FullName ?? throw new IOException("드라이브 루트에는 직접 해제할 수 없습니다.");
         Directory.CreateDirectory(parent);
         var staging = Path.Combine(parent, ".dimzip-extract-" + Guid.NewGuid().ToString("N"));
@@ -391,36 +400,7 @@ public sealed partial class ArchiveService
         try
         {
             Directory.CreateDirectory(staging);
-            foreach (var entry in entries)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (entry.IsDirectory) { Directory.CreateDirectory(SafeTarget(staging, entry.FullName)); continue; }
-                var staged = SafeTarget(staging, entry.FullName);
-                Directory.CreateDirectory(Path.GetDirectoryName(staged)!);
-                byte[] expected;
-                using (var source = entry.Open())
-                using (var target = File.Create(staged))
-                {
-                    expected = CopyAndVerify(source, target, entry, cancellationToken);
-                    target.Flush(flushToDisk: true);
-                }
-                using (var saved = File.OpenRead(staged))
-                    if (!FrameworkCrypto.FixedTimeEquals(expected, HashStream(saved, cancellationToken)))
-                        throw new InvalidDataException($"임시 해제 파일의 저장 검증에 실패했습니다: {entry.FullName}");
-                RestoreModifiedTime(staged, entry.Modified);
-            }
-            if (newDirectory)
-            {
-                Checkpoint?.Invoke(ArchiveCheckpoint.BeforeExtractMove, root);
-                cancellationToken.ThrowIfCancellationRequested();
-                RejectLinks(root);
-                try { Directory.Move(staging, root); }
-                catch (IOException ex) when (FrameworkIO.Exists(root))
-                {
-                    throw new IOException($"풀 위치에 같은 이름의 파일이나 폴더가 생겼습니다: {root}", ex);
-                }
-                return;
-            }
+            WriteEntries(entries, staging, keepExisting: false, [], [], cancellationToken);
             foreach (var entry in entries)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -610,7 +590,7 @@ public sealed partial class ArchiveService
             progress?.Report(ArchiveOperationPhase.Verifying);
             Checkpoint?.Invoke(ArchiveCheckpoint.AfterArchiveWrite, temporary);
             using (var saved = File.Open(temporary, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) saved.Flush(flushToDisk: true);
-            using (var zip = ZipFile.OpenRead(temporary))
+            using (var zip = ZipFile.OpenRead(Dimzip.LongPaths.LongPath.Extend(temporary)))
                 VerifyWrittenZip(zip, names, expected, token, detail, intermediateVerification);
             token.ThrowIfCancellationRequested();
             Checkpoint?.Invoke(ArchiveCheckpoint.BeforeArchivePublish, temporary);
@@ -760,9 +740,10 @@ public sealed partial class ArchiveService
         var stem = value.Split('.')[0].ToUpperInvariant();
         return stem is "CON" or "PRN" or "AUX" or "NUL" || stem.Length == 4 && (stem.StartsWith("COM") || stem.StartsWith("LPT")) && stem[3] is >= '1' and <= '9';
     }
-    private static void RejectLinks(string path)
+    // Pass the same set for many paths to check each shared parent folder once.
+    private static void RejectLinks(string path, HashSet<string>? visited = null)
     {
-        for (var current = Path.GetFullPath(path); current != null; current = Path.GetDirectoryName(current))
+        for (var current = Path.GetFullPath(path); current != null && visited?.Add(current) != false; current = Path.GetDirectoryName(current))
             if ((File.Exists(current) || Directory.Exists(current)) && (File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0) throw new IOException("링크 경로에는 파일을 기록하거나 링크를 추가할 수 없습니다.");
     }
     private static void EnsureDirectories(string path, List<string> created)
@@ -781,7 +762,7 @@ public sealed partial class ArchiveService
     }
     private static bool IsDirectory(ZipArchiveEntry entry) => entry.FullName.EndsWith("/", StringComparison.Ordinal) || entry.FullName.EndsWith("\\", StringComparison.Ordinal);
     private ZipArchive OpenZipArchive(string path, CancellationToken token)
-        => Path.GetExtension(path).Equals(".dimz", StringComparison.OrdinalIgnoreCase) ? DimzContainer.OpenArchive(path, token, limits) : ZipFile.Open(path, ZipArchiveMode.Read, ZipFileNameEncoding.Legacy);
+        => Path.GetExtension(path).Equals(".dimz", StringComparison.OrdinalIgnoreCase) ? DimzContainer.OpenArchive(path, token, limits) : ZipFile.Open(Dimzip.LongPaths.LongPath.Extend(path), ZipArchiveMode.Read, ZipFileNameEncoding.Legacy);
     private static void RequireReadableArchive(string path)
     {
         var extension = Path.GetExtension(path);

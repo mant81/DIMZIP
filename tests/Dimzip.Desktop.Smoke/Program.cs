@@ -270,6 +270,10 @@ internal static class Program
                 cancelWindow.TaskbarItemInfo.Overlay!=null && cancelWindow.TaskbarItemInfo.Description.Contains("취소"),
                 "Cancelled taskbar clears progress and shows cancellation");
             cancelWindow.Close();
+            var remaining=typeof(QuickOperationWindow).GetMethod("EstimateRemaining",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic)!;
+            double? Left(double spent,double fraction)=>(double?)remaining.Invoke(null,[spent,fraction]);
+            Check(Left(1,.5)==null && Left(10,.5)==10 && Left(300,.5)==300 && Left(20,1)==0,
+                "Extraction remaining time follows measured progress and grows when progress stalls");
             var shellZipHash=TestData.HashData(File.ReadAllBytes(shellZip));
             var occupiedFolder=Directory.CreateDirectory(Path.Combine(shellDirectory,Path.GetFileNameWithoutExtension(shellZip))).FullName;
             var occupiedFile=Path.Combine(occupiedFolder,"keep.txt");

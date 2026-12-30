@@ -141,6 +141,57 @@ internal static class ExtractionRegression
         Check(!Directory.Exists(At("secret-out")) && Directory.GetDirectories(root, ".dimzip-*").Length == 0, "Encrypted ZIP extraction leaves no partial output");
         await Reject<NotSupportedException>(() => engine.AddAsync(secret, [first]), "Editing an encrypted ZIP reports unsupported encryption");
         Check(Hash(secret).SequenceEqual(secretHash) && Directory.GetFiles(root, "secret.dimzip-backup-*").Length == 0, "Rejected encrypted ZIP edit preserves the original");
+
+        // Extraction writes straight into the destination folder.
+        var many = At("many.zip");
+        using (var zip = ZipFile.Open(many, ZipArchiveMode.Create))
+            for (var i = 0; i < 1200; i++)
+                using (var writer = new StreamWriter(zip.CreateEntry($"폴더{i % 7}/{i}.txt").Open())) writer.Write("file " + i);
+        bool NoTemporary() => Directory.GetDirectories(root, ".dimzip-*").Length == 0;
+        var reports = new List<ArchiveExtractionProgress>();
+        var temporaryFree = true;
+        var direct = new ArchiveService {
+            ExtractionProgress = new Recorder(reports),
+            Checkpoint = (stage, path) => { if (stage == ArchiveCheckpoint.AfterExtractWrite) temporaryFree &= path == At("many-out") && NoTemporary(); }
+        };
+        await direct.ExtractToNewDirectoryAsync(many, At("many-out"));
+        Check(temporaryFree, "Extraction writes into the destination folder without a temporary folder");
+        Check(Enumerable.Range(0, 1200).All(i => File.ReadAllText(Path.Combine(At("many-out"), $"폴더{i % 7}", i + ".txt")) == "file " + i), "Batched extraction keeps every file");
+        Check(reports.Count > 0 && reports.All(x => x.TotalFiles == 1200 && x.Fraction is >= 0 and <= 1), "Extraction reports measured progress");
+
+        foreach (var newFolder in new[] { true, false })
+        {
+            var label = newFolder ? "new folder" : "existing folder";
+            async Task Fails<T>(string name, ArchiveService service, string output, CancellationToken token = default) where T : Exception =>
+                await Reject<T>(() => newFolder ? service.ExtractToNewDirectoryAsync(many, output, token) : service.ExtractAsync(many, output, cancellationToken: token), $"{name} ({label})");
+            void Prepare(string output) { if (newFolder) return; Directory.CreateDirectory(Path.Combine(output, "폴더1")); File.WriteAllText(Path.Combine(output, "폴더1", "내 파일.txt"), "mine"); }
+            bool OnlyMine(string output) => newFolder ? !Directory.Exists(output)
+                : Directory.GetFiles(output, "*", SearchOption.AllDirectories).Length == 1 && Directory.GetDirectories(output).Length == 1 && File.ReadAllText(Path.Combine(output, "폴더1", "내 파일.txt")) == "mine";
+
+            var damagedOut = At("write-damage-" + newFolder); Prepare(damagedOut);
+            var damaged = false;
+            var damaging = new ArchiveService { Checkpoint = (stage, path) => {
+                if (stage != ArchiveCheckpoint.AfterExtractWrite || damaged) return;
+                damaged = true; File.WriteAllText(Path.Combine(path, "폴더3", "3.txt"), "FILE 3");
+            }};
+            await Fails<InvalidDataException>("A file changed after writing fails its SHA-256 check", damaging, damagedOut);
+            Check(damaged && OnlyMine(damagedOut), $"Failed verification removes every created file and nothing else ({label})");
+
+            var cancelledOut = At("cancel-" + newFolder); Prepare(cancelledOut);
+            using var cancel = new CancellationTokenSource();
+            var written = 0;
+            var cancelling = new ArchiveService { Checkpoint = (stage, _) => { if (stage == ArchiveCheckpoint.AfterExtractMove && ++written == 700) cancel.Cancel(); } };
+            await Fails<OperationCanceledException>("Extraction can be cancelled midway", cancelling, cancelledOut, cancel.Token);
+            Check(written == 700 && OnlyMine(cancelledOut), $"Cancelling removes every created file and nothing else ({label})");
+
+            var addedOut = At("added-" + newFolder); Prepare(addedOut);
+            var foreign = Path.Combine(addedOut, "폴더2", "다른 프로그램.txt");
+            var adding = new ArchiveService { Checkpoint = (stage, path) => { if (stage == ArchiveCheckpoint.AfterExtractWrite) { File.WriteAllText(foreign, "keep"); throw new IOException("stop"); } } };
+            await Fails<IOException>("Interrupted extraction fails", adding, addedOut);
+            Check(File.ReadAllText(foreign) == "keep" && Directory.GetFiles(addedOut, "*", SearchOption.AllDirectories).Length == (newFolder ? 1 : 2), $"Clean-up keeps files made by others during extraction ({label})");
+        }
+        Check(NoTemporary(), "Failed direct extraction leaves no temporary folder");
         return count;
     }
+    private sealed class Recorder(List<ArchiveExtractionProgress> list) : IProgress<ArchiveExtractionProgress> { public void Report(ArchiveExtractionProgress value) { lock (list) list.Add(value); } }
 }

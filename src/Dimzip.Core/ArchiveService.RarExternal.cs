@@ -111,7 +111,7 @@ public sealed partial class ArchiveService
             }
             var stem = Path.GetFileNameWithoutExtension(output);
             var pattern = new Regex("^" + Regex.Escape(stem) + @"\.part(\d+)\.rar$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-            var parts = Directory.EnumerateFiles(stage, "*.rar", SearchOption.TopDirectoryOnly)
+            var parts = Directory.EnumerateFiles(stage, "*.rar")
                 .Select(path => (Path: path, Match: pattern.Match(Path.GetFileName(path))))
                 .Where(x => x.Match.Success)
                 .Select(x => (x.Path, Number: int.Parse(x.Match.Groups[1].Value)))

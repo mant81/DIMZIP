@@ -35,7 +35,7 @@ public sealed partial class ArchiveService
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var compressedLength = new FileInfo(path).Length;
             long expanded = 0;
-            using var reader = ReaderFactory.OpenReader(path);
+            using var reader = ReaderFactory.OpenReader(Dimzip.LongPaths.LongPath.Extend(path));
             while (reader.MoveToNextEntry())
             {
                 token.ThrowIfCancellationRequested();
@@ -131,7 +131,7 @@ public sealed partial class ArchiveService
             var result = new List<ExtractEntry>();
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             long expanded = 0;
-            using var archive = SharpCompress.Archives.Zip.ZipArchive.OpenArchive(path);
+            using var archive = SharpCompress.Archives.Zip.ZipArchive.OpenArchive(Dimzip.LongPaths.LongPath.Extend(path));
             foreach (var entry in archive.Entries)
             {
                 token.ThrowIfCancellationRequested();
@@ -238,7 +238,7 @@ public sealed partial class ArchiveService
             var result = new List<ExtractEntry>();
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             long expanded = 0;
-            using var archive = RarArchive.OpenArchive(path);
+            using var archive = RarArchive.OpenArchive(Dimzip.LongPaths.LongPath.Extend(path));
             foreach (var entry in archive.Entries)
             {
                 token.ThrowIfCancellationRequested();

@@ -32,9 +32,8 @@ public partial class QuickOperationWindow : Window
     private TimeSpan estimateStageStarted;
     private TimeSpan estimateUpdatedAt;
     private double? remainingAtUpdate;
-    private double? estimatedExtractionSeconds;
-    private bool extractionEstimateUnavailable;
-    private long extractionSourceBytes;
+    private TimeSpan? extractionStarted;
+    private double extractionFraction;
     private bool succeeded;
 
     public QuickOperationWindow(string[] arguments)
@@ -87,8 +86,7 @@ public partial class QuickOperationWindow : Window
             var (operation, sourceBytes) = await Task.Run(() =>
             {
                 var prepared = ExplorerArchiveOperation.Prepare(arguments, token);
-                var bytes = prepared.Extracting && IsSplitExtractionSource(prepared.Source)
-                    ? null : TryReadSourceBytes(prepared.Source);
+                var bytes = prepared.Extracting ? null : TryReadSourceBytes(prepared.Source);
                 return (prepared, bytes);
             }, token);
             token.ThrowIfCancellationRequested();
@@ -96,15 +94,7 @@ public partial class QuickOperationWindow : Window
             ShowDestination(destination);
             if (operation.Extracting)
             {
-                extractionEstimateUnavailable = sourceBytes is null && operation.ExtractMode != ExplorerExtractMode.Smart;
-                estimateExtension = Path.GetExtension(operation.Source).ToLowerInvariant();
-                if (operation.Source.EndsWith(".zip.001", StringComparison.OrdinalIgnoreCase)) estimateExtension = ".zip.001";
-                if (operation.Source.EndsWith(".7z.001", StringComparison.OrdinalIgnoreCase)) estimateExtension = ".7z.001";
-                if (sourceBytes is long bytes)
-                {
-                    extractionSourceBytes = bytes;
-                    estimatedExtractionSeconds = CreationProgressWindow.EstimateExtractionSeconds(estimateExtension, bytes, 1);
-                }
+                engine.ExtractionProgress = new Progress<ArchiveExtractionProgress>(ShowExtractionProgress);
                 StatusText.Text = "압축 푸는 중…";
                 RefreshElapsed();
                 ReportTaskbar();
@@ -152,16 +142,6 @@ public partial class QuickOperationWindow : Window
         }
     }
 
-    private static bool IsSplitExtractionSource(string source)
-    {
-        var extension = Path.GetExtension(source).ToLowerInvariant();
-        return extension == ".001" ||
-            extension == ".zip" && File.Exists(Path.ChangeExtension(source, ".z01")) ||
-            extension == ".rar" && (File.Exists(Path.ChangeExtension(source, ".r00")) ||
-                System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(source), @"\.part[0-9]+\.rar$",
-                    System.Text.RegularExpressions.RegexOptions.IgnoreCase));
-    }
-
     private void ShowDestination(string destination)
     {
         var name = Path.GetFileName(destination);
@@ -188,11 +168,6 @@ public partial class QuickOperationWindow : Window
             var document = key is not null ? await engine.OpenDimzWithRecoveryAsync(source, key, token)
                 : password is not null ? await engine.OpenEncryptedDimzAsync(source, password, token)
                 : await engine.OpenAsync(source, token);
-            var expandedBytes = document.Items.Where(item => !item.IsDirectory).Sum(item => (double)Math.Max(0, item.Size));
-            var estimatedWork = Math.Max(extractionSourceBytes, (long)Math.Min(engine.Limits.MaxExpandedBytes, expandedBytes));
-            estimatedExtractionSeconds = elapsed.Elapsed.TotalSeconds + CreationProgressWindow.EstimateExtractionSeconds(estimateExtension,
-                estimatedWork, Math.Max(1, document.Items.Count));
-            RefreshElapsed();
             destination = await Task.Run(() => SmartDestination(operation, document, token), token);
             newFolder = destination != operation.Destination;
             ShowDestination(destination);
@@ -249,6 +224,22 @@ public partial class QuickOperationWindow : Window
             token.ThrowIfCancellationRequested();
             return RecoveryKeyManagerWindow.PromptForOneTimeKey(this);
         }
+    }
+
+    // Percent and remaining time come only from work already done on this drive.
+    private void ShowExtractionProgress(ArchiveExtractionProgress progress)
+    {
+        if (finished || cancellation.IsCancellationRequested) return;
+        var now = elapsed.Elapsed;
+        extractionStarted ??= now;
+        var percent = Math.Max((int)OperationProgress.Value, FrameworkCompat.Clamp((int)(progress.Fraction * 100), 0, 99));
+        OperationProgress.IsIndeterminate = false;
+        OperationProgress.Value = percent;
+        PercentText.Text = $"{percent}%";
+        TransferText.Text = $"파일 {progress.CompletedFiles:N0} / {progress.TotalFiles:N0}개 확인";
+        TransferText.Visibility = Visibility.Visible;
+        extractionFraction = Math.Max(extractionFraction, progress.Fraction);
+        ReportTaskbar(percent);
     }
 
     private void ShowCreationProgress(ArchiveCreationProgress progress)
@@ -383,11 +374,6 @@ public partial class QuickOperationWindow : Window
             ElapsedText.Text = finished && succeeded
                 ? $"실제 {(time.TotalSeconds < 10 ? $"{time.TotalSeconds:0.0}초" : ElapsedText.Text)}"
                 : $"경과 {ElapsedText.Text}";
-            EstimatedExtractionText.Visibility = !finished || succeeded ? Visibility.Visible : Visibility.Collapsed;
-            EstimatedExtractionText.Text = estimatedExtractionSeconds is double extractionEstimate
-                ? $"예상 약 {FormatEstimate(extractionEstimate)}"
-                : finished || extractionEstimateUnavailable ? "예상 시간 확인 불가" : "예상 시간 계산 중…";
-            return;
         }
         if (finished || cancellation.IsCancellationRequested)
         {
@@ -396,6 +382,13 @@ public partial class QuickOperationWindow : Window
         }
 
         RemainingText.Visibility = Visibility.Visible;
+        if (extracting)
+        {
+            // Recalculated every second, so the estimate grows when the drive slows down.
+            RemainingText.Text = EstimateRemaining(extractionStarted is { } started ? (time - started).TotalSeconds : 0, extractionFraction) is { } left
+                ? left < 1 ? "남은 1초 이내" : $"남은 약 {FormatEstimate(left)}" : "남은 시간 계산 중…";
+            return;
+        }
         if (remainingAtUpdate is not double estimate)
         {
             RemainingText.Text = "남은 시간 계산 중…";
@@ -406,7 +399,10 @@ public partial class QuickOperationWindow : Window
         RemainingText.Text = seconds < 1 ? "남은 1초 이내" : $"남은 약 {FormatEstimate(seconds)}";
     }
 
-    private static string FormatEstimate(double seconds)
+    internal static double? EstimateRemaining(double spentSeconds, double fraction) =>
+        spentSeconds < 2 || fraction < .02 ? null : spentSeconds * (1 - Math.Min(1, fraction)) / fraction;
+
+    internal static string FormatEstimate(double seconds)
     {
         var duration = TimeSpan.FromSeconds(Math.Ceiling(seconds));
         if (duration.TotalHours >= 1) return $"{(int)duration.TotalHours}시간 {duration.Minutes}분";
@@ -426,7 +422,6 @@ public partial class QuickOperationWindow : Window
         PercentText.Text = "";
         StatusText.Text = "취소 중…";
         RemainingText.Visibility = Visibility.Collapsed;
-        EstimatedExtractionText.Visibility = Visibility.Collapsed;
         TaskbarItemInfo.ProgressState = TaskbarItemProgressState.None;
         TaskbarItemInfo.Description = $"{Title} · {StatusText.Text}";
         cancellation.Cancel();

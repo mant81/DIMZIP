@@ -9,6 +9,12 @@ if (args is ["--compression-benchmark"])
     return;
 }
 
+if (args is ["--compare-extract", var realArchive, var realDestination])
+{
+    await LongPathRegression.CompareAsync(realArchive, realDestination);
+    return;
+}
+
 if (args.Length == 5 && args[0] == "--edit-worker")
 {
     var worker = new ArchiveService { Checkpoint = (stage, _) => {
@@ -27,6 +33,9 @@ void Check(bool condition, string name) { if (!condition) throw new Exception("F
 async Task Reject(Func<Task> action, string name) { try { await action(); } catch (Exception ex) when (ex is IOException or InvalidDataException or NotSupportedException or OperationCanceledException) { Check(true, name); return; } throw new Exception("FAIL: " + name); }
 try
 {
+    if (args is ["--long-paths"]) count += await LongPathRegression.Run(root);
+    else
+    {
     var engine = new ArchiveService();
     var formatBytes = "DIMZIP format fixture 2026!"u8.ToArray();
     var fixtureDirectory = Path.Combine(AppContext.BaseDirectory, "Fixtures");
@@ -502,6 +511,8 @@ try
     count += await EncryptedDimzRegression.Run(root);
     count += await RecoveryDimzRegression.Run(root);
     count += await ExtractionRegression.Run(root);
+    count += await LongPathRegression.Run(root);
+    }
     Console.WriteLine($"All {count} archive safety checks passed.");
 }
 catch (Exception error)

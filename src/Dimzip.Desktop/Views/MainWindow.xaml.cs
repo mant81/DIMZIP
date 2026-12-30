@@ -1564,10 +1564,22 @@ public partial class MainWindow : Window
             }
             SetExtractionStatus(workspace,"압축을 풀고 있습니다…",destination);
             var operationWatch=System.Diagnostics.Stopwatch.StartNew();
+            var progressBar=workspace ? ExtractWorkspaceProgress : InlineExtractProgress;
+            TimeSpan? writingStarted=null;
+            engine.ExtractionProgress=new Progress<ArchiveExtractionProgress>(progress=>
+            {
+                // A late report must not replace the result.
+                if(!operationWatch.IsRunning || token.IsCancellationRequested) return;
+                writingStarted??=operationWatch.Elapsed;
+                var left=QuickOperationWindow.EstimateRemaining((operationWatch.Elapsed-writingStarted.Value).TotalSeconds,progress.Fraction);
+                progressBar.IsIndeterminate=false;
+                progressBar.Value=Math.Min(99,progress.Fraction*100);
+                SetExtractionStatus(workspace,$"압축을 풀고 있습니다… {(int)progressBar.Value}%"+(left is { } seconds ? $" · 남은 약 {QuickOperationWindow.FormatEstimate(Math.Max(1,seconds))}" : ""),destination);
+            });
             if(tab.RecoveryCredential is { } key) await engine.ExtractDimzWithRecoveryToNewDirectoryAsync(tab.FilePath,destination,key,selectedPaths,token);
             else if(tab.DimzPassword is string password) await engine.ExtractEncryptedDimzToNewDirectoryAsync(tab.FilePath,destination,password,selectedPaths,token);
             else await engine.ExtractToNewDirectoryAsync(tab.FilePath,destination,selectedPaths,token);
-            operationWatch.Stop();
+            operationWatch.Stop(); engine.ExtractionProgress=null;
             SetExtractionStatus(workspace,"압축 풀기 완료",destination);
             var extractedItems=tab.Items.Where(item=>selectedPaths==null || selectedPaths.Any(path=>
                 item.FullName==path || path.EndsWith("/", StringComparison.Ordinal) && item.FullName.StartsWith(path,StringComparison.Ordinal))).ToArray();
@@ -1596,6 +1608,7 @@ public partial class MainWindow : Window
         catch(OperationCanceledException) { SetExtractionStatus(workspace,"압축 풀기를 취소했습니다.",""); vm.Log(operation+" 취소됨"); }
         catch(Exception ex) { SetExtractionStatus(workspace,"압축을 풀지 못했습니다.",ex.Message); vm.Log(operation+" 실패: "+ex.Message); }
         finally {
+            engine.ExtractionProgress=null; ExtractWorkspaceProgress.IsIndeterminate=InlineExtractProgress.IsIndeterminate=true;
             cancellation.Dispose(); cancellation=null; vm.Busy=false; UpdateCreateSelectionUi();
             if(workspace)
             {

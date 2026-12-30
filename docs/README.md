@@ -102,5 +102,7 @@
 - [탐색기 메뉴 제거와 재부팅 시 DLL 정리](00_project/working_history/2026-12-29-explorer-menu-uninstall.md)
 - [확장자 적용 후 Windows 기본 앱 연결](00_project/working_history/2026-12-30-default-app-guidance.md)
 - [.NET Framework 4.8.1 전용 빌드와 압축 해제 결함 수정](00_project/working_history/2026-12-30-framework-build.md)
+- [260자를 넘는 경로 지원](00_project/working_history/2026-12-30-long-paths.md)
+- [압축 풀기 속도와 진행 표시](00_project/working_history/2026-12-30-extraction-speed.md)
 
 [간결한 UI 개선 결과](00_project/working_history/simple-ui.md)

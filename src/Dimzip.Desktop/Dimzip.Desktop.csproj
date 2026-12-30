@@ -14,7 +14,7 @@
     <Description>DIMZIP Windows archive manager</Description>
     <Company>AAStudio.kr</Company>
     <Copyright>Copyright © 2026 AAStudio.kr</Copyright>
-    <Version>0.1.47</Version>
+    <Version>0.1.49</Version>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="**\*.cs" Exclude="bin\**;obj\**" />

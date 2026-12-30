@@ -206,19 +206,6 @@ public partial class CreationProgressWindow : Window
 
     internal static int EstimateStageCount(string extension) => StageCount(extension);
 
-    internal static double EstimateExtractionSeconds(string extension,long bytes,long items)
-    {
-        var (model,stage)=extension switch
-        {
-            ".zip" or ".apk" or ".zip.001" => (".zip",2),
-            ".7z" or ".7z.001" => (".7z",4),
-            ".dimz" => (".dimz",4),
-            ".tar" => (".tar",4),
-            _ => (".tar.gz",3)
-        };
-        return 1+EstimateModelStage(model,ArchiveCompressionLevel.Balanced,bytes,items,stage);
-    }
-
     internal static double EstimateStageSeconds(string extension,ArchiveCompressionLevel level,long bytes,long items,int stage) =>
         stage is >=1 && stage<=StageCount(extension) ? EstimateModelStage(extension,level,bytes,items,stage) : 0;
 
