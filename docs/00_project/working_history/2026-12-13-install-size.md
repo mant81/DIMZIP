@@ -1,4 +1,4 @@
-# DIMZIP 0.1.5 설치 용량 개선
+# DIMZip 0.1.5 설치 용량 개선
 
 기본 Windows x64 배포는 앱과 .NET 관리 어셈블리를 압축해 `Dimzip.exe`에 묶는다. WPF 네이티브 DLL과 탐색기 메뉴 DLL은 배포 폴더에 둔다. 별도 .NET 설치 없이 실행할 수 있으며, 관리 어셈블리는 메모리에서 해제한다. [Microsoft .NET 단일 파일 배포](https://learn.microsoft.com/en-us/dotnet/core/deploying/single-file/overview)
 

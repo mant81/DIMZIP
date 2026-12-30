@@ -50,7 +50,7 @@ public partial class RecoveryKeyImportWindow : Window
         {
             Status.Text = ex is IOException or UnauthorizedAccessException
                 ? "선택한 복구키 파일을 읽을 수 없습니다."
-                : "올바른 DIMZIP 복구키가 아닙니다. 원본 TXT 또는 전체 키를 다시 선택하세요.";
+                : "올바른 DIMZip 복구키가 아닙니다. 원본 TXT 또는 전체 키를 다시 선택하세요.";
             return;
         }
         DialogResult = true;

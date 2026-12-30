@@ -512,6 +512,7 @@ try
     count += await RecoveryDimzRegression.Run(root);
     count += await ExtractionRegression.Run(root);
     count += await LongPathRegression.Run(root);
+    count += await LinkRegression.Run(root);
     }
     Console.WriteLine($"All {count} archive safety checks passed.");
 }

@@ -1,4 +1,4 @@
-# DIMZIP 아키텍처
+# DIMZip 아키텍처
 
 [상위 문서 목차](../README.md)
 

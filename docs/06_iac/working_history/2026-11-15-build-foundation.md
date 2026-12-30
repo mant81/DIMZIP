@@ -4,7 +4,7 @@
 
 ## 적용 구조
 
-| 항목 | DIMZIP 구현 |
+| 항목 | DIMZip 구현 |
 |---|---|
 | SDK | global.json: .NET 10.0.403, latestFeature, 시험판 제외 |
 | 버전 | Desktop csproj의 Version=0.1.0 한 곳에서 관리 |
@@ -16,7 +16,7 @@
 | 패키지 검증 | tools/Test-Package.ps1, 버전·런타임 파일·includedFrameworks·전체 SHA-256·미등록 파일 검사 |
 | 문서 | 루트 README → docs/README → 이 결과서, tools/README에 컴파일러 안내 |
 
-DIMZIP은 WPF 앱이므로 ASnapdo의 네이티브 트레이 실행기·C++ 빌드·로그인 자동 실행은 가져오지 않았다. 회사명·라이선스·기존 앱 마이그레이션 코드도 복제하지 않았다. 외부 GitHub 배포는 수행하지 않았다.
+DIMZip은 WPF 앱이므로 ASnapdo의 네이티브 트레이 실행기·C++ 빌드·로그인 자동 실행은 가져오지 않았다. 회사명·라이선스·기존 앱 마이그레이션 코드도 복제하지 않았다. 외부 GitHub 배포는 수행하지 않았다.
 
 배포 대상 앱이 실행 중이면 파일 잠금으로 `release/app` 승격이 실패할 수 있다. `scripts/build.ps1 -Distribution -DistributionDirectory app-candidate`로 앱을 종료하지 않고 별도 패키지를 빌드·검증할 수 있으며, 이 디렉터리를 즉시 실행하거나 앱 종료 후 `app`으로 승격한다.
 
@@ -37,7 +37,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\Test-Package.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\Test-PackageIntegrity.ps1
 ```
 
-이 환경에서는 ASnapdo에 이미 있는 Inno Setup 컴파일러를 경로 인수로 사용한다. DIMZIP 스크립트에 해당 프로젝트 경로를 하드코딩하지 않았으며, 별도로 설치한 Inno Setup 6 또는 DIMZIP_ISCC 환경 변수도 지원한다.
+이 환경에서는 ASnapdo에 이미 있는 Inno Setup 컴파일러를 경로 인수로 사용한다. DIMZip 스크립트에 해당 프로젝트 경로를 하드코딩하지 않았으며, 별도로 설치한 Inno Setup 6 또는 DIMZIP_ISCC 환경 변수도 지원한다.
 
 ## 확인한 결과
 

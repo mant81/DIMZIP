@@ -1,4 +1,4 @@
-# DIMZIP API
+# DIMZip API
 
 [상위 문서 목차](../README.md)
 

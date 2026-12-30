@@ -30,8 +30,6 @@ public partial class MainWindow : Window
     private int registeredKeyCount;
     private bool recoveryConfigurationUnavailable;
     private CancellationTokenSource? cancellation;
-    private readonly List<string> recent = [];
-    private readonly List<string> favorites = [];
     private HashSet<string> createExtensions = new(StringComparer.OrdinalIgnoreCase) { ".zip", ".7z", ".dimz", ".tar", ".tar.gz" };
     private HashSet<string> extractExtensions = new(StringComparer.OrdinalIgnoreCase) { ".zip", ".apk", ".zip.001", ".7z", ".7z.001", ".dimz", ".tar", ".tar.gz", ".tgz", ".rar", ".gz", ".bz2", ".xz", ".zst", ".zstd" };
     private ArchiveTabViewModel? openingInBrowser;
@@ -147,9 +145,25 @@ public partial class MainWindow : Window
     {
         WindowFrame.Tag = "Compact";
         CreateExplorerPanel.Tag = "Compact";
-        CreateSourcesPanel.Tag = ActualWidth < 760 ? "Narrow" : null;
         ExtractWorkspacePanel.Tag = "Compact";
+        UpdateCreateHeaderLayout();
     }
+
+    // The buttons move below the heading whenever the two do not fit on one line. A fixed window width
+    // cannot tell: the room depends on the panel split, the item count badge and the display scale.
+    private void UpdateCreateHeaderLayout()
+    {
+        // The heading row keeps its full width and is cut off by the card, so the card's inner width is the real limit.
+        var body = (FrameworkElement)CreateSourcesHeader.Parent;
+        var room = CreateSourcesPanel.ActualWidth - CreateSourcesPanel.Padding.Left - CreateSourcesPanel.Padding.Right
+            - CreateSourcesPanel.BorderThickness.Left - CreateSourcesPanel.BorderThickness.Right
+            - body.Margin.Left - body.Margin.Right - CreateSourcesHeader.Margin.Left - CreateSourcesHeader.Margin.Right;
+        if (room <= 0) return;
+        var needed = CreateSourcesTitle.DesiredSize.Width + CreateSourceActions.DesiredSize.Width;
+        var tag = needed > room ? "Narrow" : null;
+        if (!Equals(CreateSourcesPanel.Tag, tag)) CreateSourcesPanel.Tag = tag;
+    }
+    private void CreateSourcesHeader_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateCreateHeaderLayout();
 
     private void UpdateWindowFramePadding()
     {
@@ -173,7 +187,7 @@ public partial class MainWindow : Window
     }
     private void RestoreSelection(ArchiveTabViewModel tab)
     { foreach(var row in tab.Rows.Where(x=>tab.SelectedPaths.Contains(x.Item.FullName))) if(!FileGrid.SelectedItems.Contains(row)) FileGrid.SelectedItems.Add(row); }
-    private void Info(string message,string title="DIMZIP") => MessageBox.Show(this,message,title,MessageBoxButton.OK,MessageBoxImage.Information);
+    private void Info(string message,string title="DIMZip") => MessageBox.Show(this,message,title,MessageBoxButton.OK,MessageBoxImage.Information);
     private async Task Run(string label,Func<CancellationToken,Task> action,Func<string>? completionMessage=null,Action<string>? showError=null)
     {
         if(vm.Busy) return;
@@ -182,7 +196,7 @@ public partial class MainWindow : Window
         catch(OperationCanceledException) { vm.Log(label+" 취소됨"); }
         catch(Exception ex)
         {
-            vm.Log(label+" 실패: "+ex.Message);
+            vm.Log(label+" 실패: "+ex.Message); OperationLog.Error("Main",label+" 실패",ex);
             if(showError is null) Info(ex.Message,label+" 실패");
             else showError(ex.Message);
         }
@@ -256,8 +270,6 @@ public partial class MainWindow : Window
                 try { ActivateExtractTab(tab); }
                 finally { openingInBrowser=null; }
                 recoveryKey=null;
-                recent.RemoveAll(x=>string.Equals(x,full,StringComparison.OrdinalIgnoreCase));
-                recent.Insert(0,full);
                 SaveSettings();
             }
             finally { OpeningBanner.Visibility=Visibility.Collapsed; recoveryKey?.Dispose(); }
@@ -620,7 +632,7 @@ public partial class MainWindow : Window
             CreateProgressText.Text=tab.Draft.Status;
             completedOutput=null;
             completedInputs=[];
-            CreateResultPanel.Visibility=completedOutput==null ? Visibility.Collapsed : Visibility.Visible;
+            ShowCreateResult(completedOutput!=null);
             OpenCreateResultButton.IsEnabled=completedOutput!=null;
             UpdateSplitSizeAvailability();
         }
@@ -635,7 +647,7 @@ public partial class MainWindow : Window
         if(CreateSummaryTotalCount!=null) CreateSummaryTotalCount.Text=$"총 {vm.CreateSources.Count:N0}개 항목";
         if(CreateSummarySize!=null) CreateSummarySize.Text=vm.CreateSources.Count==0 ? "원본 크기 —" : scannedBytes is long bytes ? EntryRow.FormatSize(bytes) : scanState.StartsWith("크기 확인 불가",StringComparison.Ordinal) ? "원본 확인 불가" : "원본 크기 계산 중";
         if(CreateOptionsPanel!=null) CreateOptionsPanel.IsEnabled=!vm.Busy;
-        if(CreateSourceActions!=null) CreateSourceActions.IsEnabled=!vm.Busy;
+        if(CreateSourceActions!=null) { CreateSourceActions.IsEnabled=!vm.Busy; Dispatcher.BeginInvoke(new Action(UpdateCreateHeaderLayout),DispatcherPriority.Loaded); }
         if(CreateFileGrid!=null) CreateFileGrid.IsEnabled=!vm.Busy;
         if(ToolbarRemoveSourceButton!=null) ToolbarRemoveSourceButton.IsEnabled=!vm.Busy && included>0;
         if(CreateAllSources!=null)
@@ -690,7 +702,7 @@ public partial class MainWindow : Window
                         if(++count>100000) throw new IOException("크기 계산 항목 한도 초과");
                         var path=pending.Pop();
                         var attributes=File.GetAttributes(path);
-                        if((attributes & FileAttributes.ReparsePoint)!=0) throw new IOException("링크 경로는 계산하지 않음");
+                        if((attributes & FileAttributes.ReparsePoint)!=0 && File.IsLink(path)) throw new IOException("링크 경로는 계산하지 않음");
                         if((attributes & FileAttributes.Directory)!=0)
                         {
                             foreach(var child in Directory.EnumerateFileSystemEntries(path))
@@ -1075,7 +1087,7 @@ public partial class MainWindow : Window
         completedRequestedOutput=null;
         if(owner!=null) owner.Draft.CompletedOutput=null;
         CreateProgressText.Text="압축 중 · 완료 전 전체 재해제·SHA-256 및 목록 검증을 수행합니다.";
-        CreateResultPanel.Visibility=Visibility.Collapsed;
+        ShowCreateResult(false);
         var level=SelectedCompressionLevel;
         vm.Busy=true;
         UpdateCreateSelectionUi();
@@ -1135,7 +1147,7 @@ public partial class MainWindow : Window
         }
         catch(Exception ex)
         {
-            vm.Log("압축 만들기 실패: "+ex.Message);
+            vm.Log("압축 만들기 실패: "+ex.Message); OperationLog.Error("Main","압축 만들기 실패",ex);
             dialog.Finish("압축을 완료하지 못했습니다", ex.Message);
         }
         finally
@@ -1162,7 +1174,7 @@ public partial class MainWindow : Window
                 completedInputs=snapshot;
                 completedLevel=level;
                 completedSplitSizeBytes=splitSizeBytes;
-                CreateResultPanel.Visibility=Visibility.Visible;
+                ShowCreateResult(true);
                 OpenCreateResultButton.IsEnabled=true;
             }
         }
@@ -1217,7 +1229,7 @@ public partial class MainWindow : Window
         customExtractWorkspacePath=defaultExtractWorkspacePath;
         ExtractWorkspaceSameLocation.IsChecked=true;
         ExtractPathInput.Text=defaultExtractWorkspacePath;
-        ExtractWorkspaceStatus.Text="";
+        ExtractWorkspaceStatus.Text=""; ExtractWorkspaceStatus.Foreground=(Brush)FindResource("Muted");
         ExtractWorkspaceStatus.ToolTip=null;
         workspaceExtractResult=null;
         workspaceExtractResultSummary="";
@@ -1346,7 +1358,7 @@ public partial class MainWindow : Window
         UpdateInlineExtractInputs();
         InlineExtractPanel.Visibility=Visibility.Visible;
         inlineExtractResult=null;
-        InlineExtractStatus.Text="같은 이름의 파일이나 폴더가 있으면 (1)부터 번호를 붙입니다.";
+        InlineExtractStatus.Text="같은 이름의 파일이나 폴더가 있으면 (1)부터 번호를 붙입니다."; InlineExtractStatus.Foreground=(Brush)FindResource("Muted");
         InlineExtractResult.Text="";
         InlineExtractResultSummary.Visibility=Visibility.Collapsed;
         InlineExtractOpenResult.Visibility=Visibility.Collapsed;
@@ -1463,9 +1475,12 @@ public partial class MainWindow : Window
     }
     private void SetExtractionStatus(bool workspace,string status,string detail)
     {
+        // Success and failure are told apart by colour as well as by wording.
+        var ink=(Brush)FindResource(status=="압축 풀기 완료" ? "SuccessInk" : status.Contains("못했습니다") || status.Contains("찾을 수 없습니다") ? "ButtonDangerInk" : "Muted");
+        (workspace ? ExtractWorkspaceStatus : InlineExtractStatus).Foreground=ink;
         if(workspace)
         {
-            ExtractWorkspaceStatus.Text=status;
+            ExtractWorkspaceStatus.Text=status=="압축 풀기 완료" ? "✓ "+status : status;
             ExtractWorkspaceStatus.ToolTip=detail.Length==0 ? status : status+"\n"+detail;
             return;
         }
@@ -1586,7 +1601,7 @@ public partial class MainWindow : Window
             var extractedBytes=extractedItems.Where(item=>!item.IsDirectory).Sum(item=>item.Size);
             var summary=$"확장자 {DisplayArchiveExtension(tab.FilePath)} · 압축 해제 시간 {FormatElapsed(operationWatch.Elapsed)}\n"+
                 $"{(tab.IsSplitPart ? "첫 조각" : "압축 파일")} {EntryRow.FormatSize(new FileInfo(tab.FilePath).Length)} → 해제 데이터 {EntryRow.FormatSize(extractedBytes)} ({extractedItems.Length:N0}개 항목)\n"+
-                $"DIMZIP 작업 한도 · 원본·해제 데이터 전체 {EntryRow.FormatSize(engine.Limits.MaxExpandedBytes)}, 단일 파일 {EntryRow.FormatSize(engine.Limits.MaxEntryBytes)}, 항목 {engine.Limits.MaxEntries:N0}개";
+                $"DIMZip 작업 한도 · 원본·해제 데이터 전체 {EntryRow.FormatSize(engine.Limits.MaxExpandedBytes)}, 단일 파일 {EntryRow.FormatSize(engine.Limits.MaxEntryBytes)}, 항목 {engine.Limits.MaxEntries:N0}개";
             if(workspace)
             {
                 workspaceExtractResult=destination;
@@ -1606,7 +1621,7 @@ public partial class MainWindow : Window
             vm.Log($"{operation} 완료 · {destination}");
         }
         catch(OperationCanceledException) { SetExtractionStatus(workspace,"압축 풀기를 취소했습니다.",""); vm.Log(operation+" 취소됨"); }
-        catch(Exception ex) { SetExtractionStatus(workspace,"압축을 풀지 못했습니다.",ex.Message); vm.Log(operation+" 실패: "+ex.Message); }
+        catch(Exception ex) { SetExtractionStatus(workspace,"압축을 풀지 못했습니다.",ex.Message); vm.Log(operation+" 실패: "+ex.Message); OperationLog.Error("Main",operation+" 실패",ex); }
         finally {
             engine.ExtractionProgress=null; ExtractWorkspaceProgress.IsIndeterminate=InlineExtractProgress.IsIndeterminate=true;
             cancellation.Dispose(); cancellation=null; vm.Busy=false; UpdateCreateSelectionUi();
@@ -1720,12 +1735,55 @@ public partial class MainWindow : Window
     }
     private async void Window_Drop(object sender,DragEventArgs e)
     {
+        DropHint.Visibility=Visibility.Collapsed;
         if(vm.Busy || e.Data.GetData(DataFormats.FileDrop) is not string[] files) return;
         e.Handled=true;
-        if(vm.Active?.IsCreateDraft==true || files.Any(Directory.Exists) || files.Any(x=>ArchiveExtension(x) is not (".zip" or ".apk" or ".dimz" or ".7z" or ".tar" or ".tar.gz" or ".rar" or ".gz" or ".bz2" or ".xz" or ".zst" or ".zstd")
-            && !x.EndsWith(".zip.001",StringComparison.OrdinalIgnoreCase) && !x.EndsWith(".7z.001",StringComparison.OrdinalIgnoreCase))) ShowCreateExplorer(files);
+        await ReceiveFiles(files);
+    }
+    // Dropped and pasted files take the same path.
+    private bool AddsToCompression(string[] files)=>vm.Active?.IsCreateDraft==true || files.Any(Directory.Exists) || files.Any(x=>ArchiveExtension(x) is not (".zip" or ".apk" or ".dimz" or ".7z" or ".tar" or ".tar.gz" or ".rar" or ".gz" or ".bz2" or ".xz" or ".zst" or ".zstd")
+            && !x.EndsWith(".zip.001",StringComparison.OrdinalIgnoreCase) && !x.EndsWith(".7z.001",StringComparison.OrdinalIgnoreCase));
+    private async Task ReceiveFiles(string[] files)
+    {
+        if(files.Length==0) return;
+        if(AddsToCompression(files)) ShowCreateExplorer(files);
         else if(files.Length==1) await Open(files[0]);
-        else if(files.Length>1) Info("압축 파일은 한 번에 하나씩 열어 주세요.");
+        else Info("압축 파일은 한 번에 하나씩 열어 주세요.");
+    }
+    private void Window_DragEnter(object sender,DragEventArgs e)
+    {
+        Window_DragOver(sender,e);
+        if(e.Effects==DragDropEffects.None || e.Data.GetData(DataFormats.FileDrop) is not string[] files) return;
+        var adds=AddsToCompression(files);
+        DropHintTitle.Text=adds ? "놓으면 압축할 항목에 추가합니다" : files.Length==1 ? "놓으면 압축 파일을 엽니다" : "압축 파일은 하나씩 열 수 있습니다";
+        DropHintDetail.Text=files.Length==1 ? Path.GetFileName(files[0].TrimEnd('\\')) : $"{files.Length:N0}개 항목";
+        DropHint.Visibility=Visibility.Visible;
+    }
+    private void Window_DragOver(object sender,DragEventArgs e)
+    {
+        e.Effects=!vm.Busy && e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled=true;
+    }
+    private void Window_DragLeave(object sender,DragEventArgs e)
+    {
+        // Moving between child elements also raises this event while the pointer is still inside.
+        var point=e.GetPosition(this);
+        if(point.X<=0 || point.Y<=0 || point.X>=ActualWidth || point.Y>=ActualHeight) DropHint.Visibility=Visibility.Collapsed;
+    }
+    private void CreateFileGrid_KeyDown(object sender,KeyEventArgs e)
+    {
+        if(e.Key!=Key.Delete || vm.Busy || CreateFileGrid.SelectedItems.Count==0) return;
+        e.Handled=true;
+        updatingSourceChecks=true;
+        try { foreach(var row in CreateFileGrid.SelectedItems.OfType<CreateSourceRow>().ToArray()) vm.CreateSources.Remove(row); }
+        finally { updatingSourceChecks=false; }
+        ScheduleCreateScan();
+    }
+    private void ShowCreateResult(bool completed)
+    {
+        CreateResultPanel.Visibility=completed ? Visibility.Visible : Visibility.Collapsed;
+        CreateProgressText.Foreground=(Brush)FindResource(completed ? "SuccessInk" : "Muted");
+        CreateProgressText.FontWeight=completed ? FontWeights.SemiBold : FontWeights.Normal;
     }
     private async void OpenCreateResult_Click(object sender,RoutedEventArgs e)
     {
@@ -1764,12 +1822,6 @@ public partial class MainWindow : Window
         menu.IsOpen=true;
     }
     private void History_Click(object sender,RoutedEventArgs e)=>ShowList("작업 기록",vm.Logs.ToArray(),null);
-    private void Recent_Click(object sender,RoutedEventArgs e)=>ShowList("최근 파일",recent.ToArray(),path=>_ = Open(path));
-    private void Favorites_Click(object sender,RoutedEventArgs e)
-    {
-        if(vm.Active is { IsCreateDraft:false } tab && !favorites.Contains(tab.FilePath) && MessageBox.Show(this,"현재 압축 파일을 즐겨찾기에 추가할까요?","즐겨찾기",MessageBoxButton.YesNo)==MessageBoxResult.Yes) { favorites.Add(tab.FilePath); SaveSettings(); }
-        ShowList("즐겨찾기",favorites.ToArray(),path=>_ = Open(path));
-    }
     private void ShowList(string title,string[] entries,Action<string>? open)
     {
         var list=new ListBox { ItemsSource=entries.Length>0 ? entries : ["표시할 항목이 없습니다."],Margin=new(18),FontSize=13 };
@@ -1812,9 +1864,11 @@ public partial class MainWindow : Window
             var row=MakeRow();
             var label=extension.ToUpperInvariant();
             var format=extension.Substring(1);
-            if(ArchiveIcons.Formats.Contains(format))
+            // Formats without an icon of their own show the icon of the format they are stored in.
+            var iconFormat=format switch { "tar.gz"=>"tgz","zip.001" or "apk"=>"zip","7z.001"=>"7z",_=>format };
+            if(ArchiveIcons.Formats.Contains(iconFormat))
             {
-                using var stream=typeof(MainWindow).Assembly.GetManifestResourceStream($"ArchiveIcons.{format}.ico");
+                using var stream=typeof(MainWindow).Assembly.GetManifestResourceStream($"ArchiveIcons.{iconFormat}.ico");
                 var icon=new System.Windows.Media.Imaging.IconBitmapDecoder(stream,
                     System.Windows.Media.Imaging.BitmapCreateOptions.None,System.Windows.Media.Imaging.BitmapCacheOption.OnLoad)
                     .Frames.First(frame=>frame.PixelWidth==32);
@@ -1883,17 +1937,17 @@ public partial class MainWindow : Window
         {
             if(!installed)
             {
-                hint.Text="Windows 탐색기 아이콘은 설치본에서 기본 앱을 딤집으로 지정한 형식에 적용됩니다.";
+                hint.Text="Windows 탐색기 아이콘은 설치본에서 기본 앱을 DIMZip으로 지정한 형식에 적용됩니다.";
                 return false;
             }
             var pending=PendingFormats();
             hint.Text=applied
-                ? pending.Length>0 ? "아직 연결되지 않은 형식이 있습니다. 적용을 다시 누르거나 Windows 기본 앱 설정에서 딤집을 선택하세요." : "선택한 연결을 확인했습니다."
-                : "적용을 누르면 선택한 형식을 딤집에 등록합니다. 다른 앱이나 Windows가 처리하던 형식은 확인을 거쳐 딤집으로 바꿉니다.";
+                ? pending.Length>0 ? "아직 연결되지 않은 형식이 있습니다. 적용을 다시 누르거나 Windows 기본 앱 설정에서 DIMZip을 선택하세요." : "선택한 연결을 확인했습니다."
+                : "적용을 누르면 선택한 형식을 DIMZip에 등록합니다. 다른 앱이나 Windows가 처리하던 형식은 확인을 거쳐 DIMZip으로 바꿉니다.";
             if(pending.Length>0)
-                hint.Text+="\n딤집에 연결되지 않은 형식 · "+FormatList(pending);
+                hint.Text+="\nDIMZip에 연결되지 않은 형식 · "+FormatList(pending);
             if(defaults is not null)
-                defaults.ToolTip=pending.Length>0 ? $"Windows 설정에서 .{pending[0].ToUpperInvariant()} 형식부터 딤집을 선택하세요." : null;
+                defaults.ToolTip=pending.Length>0 ? $"Windows 설정에서 .{pending[0].ToUpperInvariant()} 형식부터 DIMZip을 선택하세요." : null;
             return pending.Length>0;
         }
         settingsWindow.Activated+=(_,_)=>UpdateIconHint();
@@ -1960,9 +2014,9 @@ public partial class MainWindow : Window
         var notice=new Window { Title="확장자 연결",Owner=owner,Content=panel,Width=420,SizeToContent=SizeToContent.Height,ResizeMode=ResizeMode.NoResize,
             ShowInTaskbar=false,WindowStartupLocation=WindowStartupLocation.CenterOwner,
             Background=(Brush)FindResource("Surface"),Foreground=(Brush)FindResource("Ink") };
-        panel.Children.Add(new TextBlock { Text="딤집에 연결되지 않은 확장자가 있습니다",FontSize=15,FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap });
+        panel.Children.Add(new TextBlock { Text="DIMZip에 연결되지 않은 확장자가 있습니다",FontSize=15,FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap });
         panel.Children.Add(new TextBlock { Text=FormatList(formats),FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,12,0,12) });
-        panel.Children.Add(new TextBlock { Text="적용을 누르면 이 확장자의 Windows 기본 앱을 딤집으로 바꿉니다. 설정에서 선택을 해제하면 되돌릴 수 있습니다.",
+        panel.Children.Add(new TextBlock { Text="적용을 누르면 이 확장자의 Windows 기본 앱을 DIMZip으로 바꿉니다. 설정에서 선택을 해제하면 되돌릴 수 있습니다.",
             Foreground=(Brush)FindResource("Muted"),TextWrapping=TextWrapping.Wrap });
         var hide=new CheckBox { Content="다시 알리지 않기",Margin=new Thickness(0,14,0,0),Visibility=atStartup?Visibility.Visible:Visibility.Collapsed };
         panel.Children.Add(hide);
@@ -1989,11 +2043,11 @@ public partial class MainWindow : Window
         catch(Exception ex) { MessageBox.Show(owner,"확장자 연결 실패: "+ex.Message,"확장자 연결"); return; }
         if(failed.Length==0)
         {
-            MessageBox.Show(owner,FormatList(formats)+" 형식을 딤집에 연결했습니다.","확장자 연결",MessageBoxButton.OK,MessageBoxImage.Information);
+            MessageBox.Show(owner,FormatList(formats)+" 형식을 DIMZip에 연결했습니다.","확장자 연결",MessageBoxButton.OK,MessageBoxImage.Information);
             return;
         }
         if(MessageBox.Show(owner,"Windows가 아래 형식의 변경을 받아들이지 않았습니다.\n\n"+FormatList(failed)
-            +"\n\nWindows 기본 앱 설정에서 딤집을 직접 선택해 주세요. 설정을 열까요?","확장자 연결",
+            +"\n\nWindows 기본 앱 설정에서 DIMZip을 직접 선택해 주세요. 설정을 열까요?","확장자 연결",
             MessageBoxButton.YesNo,MessageBoxImage.Warning)==MessageBoxResult.Yes)
             OpenWindowsDefaultApps(owner);
     }
@@ -2041,12 +2095,13 @@ public partial class MainWindow : Window
     {
         var version=typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "버전 정보 없음";
         var program=new StackPanel { Margin=new Thickness(18) };
-        program.Children.Add(new TextBlock { Text="DIMZIP",FontSize=20,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,4) });
+        program.Children.Add(new TextBlock { Text="DIMZip",FontSize=20,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,4) });
         program.Children.Add(new TextBlock { Text="버전 "+version,Foreground=(Brush)FindResource("Muted"),Margin=new Thickness(0,0,0,20) });
         program.Children.Add(new TextBlock { Text="개인, 기업, 관공서 무료",FontSize=16,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,16) });
         program.Children.Add(new TextBlock { Text="지원 기능",FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,8) });
         program.Children.Add(new TextBlock { Text="ZIP  열기·검사·해제·편집·생성\n7Z  비암호 생성·열기·검사·해제\nDIMZ  생성·열기·검사·해제, 암호화와 개인 복구키\nTAR/TAR.GZ  생성·열기·해제\nRAR  열기·해제\nGZ·BZ2·XZ·ZSTD  단일 파일 열기·해제",TextWrapping=TextWrapping.Wrap,LineHeight=24 });
         program.Children.Add(new TextBlock { Text="설정 저장 위치  %LocalAppData%\\Dimzip",Foreground=(Brush)FindResource("Muted"),Margin=new Thickness(0,20,0,0),TextWrapping=TextWrapping.Wrap });
+        program.Children.Add(new TextBlock { Text="작업 로그 위치  %LocalAppData%\\Dimzip\\logs (날짜별 파일, 3개월 보관)",Foreground=(Brush)FindResource("Muted"),Margin=new Thickness(0,4,0,0),TextWrapping=TextWrapping.Wrap });
 
         var openSource=new StackPanel { Margin=new Thickness(18) };
         openSource.Children.Add(new TextBlock { Text="현재 사용하는 오픈소스",FontSize=17,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,16) });
@@ -2072,7 +2127,7 @@ public partial class MainWindow : Window
         tabs.Items.Add(new TabItem { Header="프로그램 정보",Content=new ScrollViewer { Content=program,VerticalScrollBarVisibility=ScrollBarVisibility.Auto } });
         tabs.Items.Add(new TabItem { Header="성능 테스트 결과",Content=new PerformanceResultsView() });
         tabs.Items.Add(new TabItem { Header="오픈소스 정보",Content=new ScrollViewer { Content=openSource,VerticalScrollBarVisibility=ScrollBarVisibility.Auto } });
-        new Window { Title="DIMZIP 정보",Owner=this,Content=tabs,Width=Math.Min(680,SystemParameters.WorkArea.Width),Height=Math.Min(520,SystemParameters.WorkArea.Height),MinWidth=380,MinHeight=320,WindowStartupLocation=WindowStartupLocation.CenterOwner,Background=(Brush)FindResource("Surface"),Foreground=(Brush)FindResource("Ink") }.ShowDialog();
+        new Window { Title="DIMZip 정보",Owner=this,Content=tabs,Width=Math.Min(680,SystemParameters.WorkArea.Width),Height=Math.Min(520,SystemParameters.WorkArea.Height),MinWidth=380,MinHeight=320,WindowStartupLocation=WindowStartupLocation.CenterOwner,Background=(Brush)FindResource("Surface"),Foreground=(Brush)FindResource("Ink") }.ShowDialog();
     }
     private void ShowLicenseNotice(string title,string fileName)
     {
@@ -2115,8 +2170,6 @@ public partial class MainWindow : Window
                 Left=left;
                 Top=top;
             }
-            recent.AddRange(state.Recent);
-            favorites.AddRange(state.Favorites);
             rarExecutablePath=state.RarExecutablePath;
             hideDefaultAppsNotice=state.HideDefaultAppsNotice;
             rarExecutable=ArchiveService.FindRarExecutable(rarExecutablePath);
@@ -2135,7 +2188,7 @@ public partial class MainWindow : Window
     private void SaveSettings()
     {
         if(!persistSettings) return;
-        try { Directory.CreateDirectory(Path.GetDirectoryName(StatePath)!); var temporary=StatePath+".tmp"; File.WriteAllText(temporary,JsonSerializer.Serialize(new WindowSettings { Width=RestoreBounds.IsEmpty ? Width : RestoreBounds.Width,Height=RestoreBounds.IsEmpty ? Height : RestoreBounds.Height,Left=RestoreBounds.IsEmpty ? Left : RestoreBounds.Left,Top=RestoreBounds.IsEmpty ? Top : RestoreBounds.Top,Maximized=WindowState==WindowState.Maximized,Recent=recent.Take(30).ToArray(),Favorites=favorites.ToArray(),CreateExtensions=createExtensions.OrderBy(x=>x).ToArray(),ExtractExtensions=extractExtensions.OrderBy(x=>x).ToArray(),ExtractExtensionVersion=4,RarExecutablePath=rarExecutablePath,HideDefaultAppsNotice=hideDefaultAppsNotice })); if(File.Exists(StatePath)) File.Replace(temporary,StatePath,null); else File.Move(temporary,StatePath); }
+        try { Directory.CreateDirectory(Path.GetDirectoryName(StatePath)!); var temporary=StatePath+".tmp"; File.WriteAllText(temporary,JsonSerializer.Serialize(new WindowSettings { Width=RestoreBounds.IsEmpty ? Width : RestoreBounds.Width,Height=RestoreBounds.IsEmpty ? Height : RestoreBounds.Height,Left=RestoreBounds.IsEmpty ? Left : RestoreBounds.Left,Top=RestoreBounds.IsEmpty ? Top : RestoreBounds.Top,Maximized=WindowState==WindowState.Maximized,CreateExtensions=createExtensions.OrderBy(x=>x).ToArray(),ExtractExtensions=extractExtensions.OrderBy(x=>x).ToArray(),ExtractExtensionVersion=4,RarExecutablePath=rarExecutablePath,HideDefaultAppsNotice=hideDefaultAppsNotice })); if(File.Exists(StatePath)) File.Replace(temporary,StatePath,null); else File.Move(temporary,StatePath); }
         catch(Exception ex) { vm.Log("설정 저장 실패: "+ex.Message); }
     }
     private bool closeAfterOpening;
@@ -2160,10 +2213,18 @@ public partial class MainWindow : Window
     {
         if(Keyboard.Modifiers==ModifierKeys.Control && e.Key==Key.O) { Open_Click(sender,e); e.Handled=true; }
         else if(Keyboard.Modifiers==ModifierKeys.Control && e.Key==Key.W) { CloseActive_Click(sender,e); e.Handled=true; }
+        else if(Keyboard.Modifiers==ModifierKeys.Control && e.Key==Key.V && !vm.Busy && Keyboard.FocusedElement is not (System.Windows.Controls.Primitives.TextBoxBase or PasswordBox))
+        {
+            // Files copied in Explorer are received like dropped files. Text on the clipboard is ignored.
+            string[] pasted=[];
+            try { if(Clipboard.ContainsFileDropList()) pasted=Clipboard.GetFileDropList().Cast<string>().ToArray(); }
+            catch(System.Runtime.InteropServices.ExternalException) { }
+            if(pasted.Length>0) { e.Handled=true; _=ReceiveFiles(pasted); }
+        }
         else if(Keyboard.Modifiers==ModifierKeys.Alt && e.SystemKey==Key.Left) Back_Click(sender,e);
         else if(Keyboard.Modifiers==ModifierKeys.Alt && e.SystemKey==Key.Right) Forward_Click(sender,e);
         else if(e.Key==Key.F5 && !vm.Busy && vm.Active is { IsCreateDraft:false } tab) _=RefreshExtractArchiveAsync(tab);
     }
     private void File_KeyDown(object sender,KeyEventArgs e) { if(e.Key==Key.Enter) { OpenEntry(); e.Handled=true; } else if(e.Key==Key.Delete) { Delete_Click(sender,e); e.Handled=true; } }
-    private sealed class WindowSettings { public double Width { get; set; }=1320; public double Height { get; set; }=800; public double? Left { get; set; } public double? Top { get; set; } public bool Maximized { get; set; } public string[] Recent { get; set; }=[]; public string[] Favorites { get; set; }=[]; public string[]? CreateExtensions { get; set; } public string[]? ExtractExtensions { get; set; } public int ExtractExtensionVersion { get; set; } public string? RarExecutablePath { get; set; } public bool HideDefaultAppsNotice { get; set; } }
+    private sealed class WindowSettings { public double Width { get; set; }=1320; public double Height { get; set; }=800; public double? Left { get; set; } public double? Top { get; set; } public bool Maximized { get; set; } public string[]? CreateExtensions { get; set; } public string[]? ExtractExtensions { get; set; } public int ExtractExtensionVersion { get; set; } public string? RarExecutablePath { get; set; } public bool HideDefaultAppsNotice { get; set; } }
 }

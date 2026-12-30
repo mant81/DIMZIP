@@ -21,6 +21,8 @@ internal static class Program
 
     private static int RunChecks(string[] args)
     {
+        var logFolder=Path.Combine(Path.GetTempPath(),"dimzip-ui-log-"+Guid.NewGuid().ToString("N"));
+        Environment.SetEnvironmentVariable("DIMZIP_LOG_DIR",logFolder);
         var app=new App(); app.InitializeComponent();
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
         MainWindow? window=null;
@@ -59,8 +61,8 @@ internal static class Program
             window.Width=1320; window.Height=800; window.Show(); Pump(); window.UpdateLayout();
             var grid=(DataGrid)window.FindName("FileGrid");
             var empty=(Grid)window.FindName("EmptyState");
-            var startOpen=(Button)window.FindName("StartOpenButton");
-            var startCreate=(Button)window.FindName("StartCreateButton");
+            var startOpen=(Button)window.FindName("ExtractButton");
+            var startCreate=(Button)window.FindName("NewArchiveButton"); var startGuide=(FrameworkElement)window.FindName("StartGuide");
             var more=(Button)window.FindName("MoreToolbarButton");
             var extract=(Button)window.FindName("ExtractButton");
             var archiveInlineExtract=(Button)window.FindName("ArchiveInlineExtractButton");
@@ -123,6 +125,10 @@ internal static class Program
                 {
                     var tabs=(TabControl)prompt.Content;
                     var helpTabs=tabs.Items.OfType<TabItem>().ToArray();
+                    Check(helpTabs[0].IsSelected && helpTabs[0].Content is DependencyObject helpContent
+                        && TextElement.GetForeground(helpContent) is SolidColorBrush { Color: var helpInk } && helpInk!=Colors.White
+                        && TextElement.GetFontWeight(helpContent)==FontWeights.Normal,
+                        "Text inside the selected help tab is not drawn in the tab header's white");
                     Check(helpTabs.Select(tab=>tab.Header as string).SequenceEqual(["프로그램 정보","성능 테스트 결과","오픈소스 정보"]),
                         "Help places the performance results immediately left of open source information");
                     tabs.SelectedItem=helpTabs[1];
@@ -140,7 +146,7 @@ internal static class Program
                     static string[] ReadCells(TableRow row)=>row.Cells.Select(cell=>new TextRange(cell.ContentStart,cell.ContentEnd).Text.Trim()).ToArray();
                     var text=new TextRange(viewer.Document.ContentStart,viewer.Document.ContentEnd).Text;
                     Check(viewer.IsVisible
-                        && ReadCells(firstTableRows[0]).SequenceEqual(["측정 항목","DIMZIP","반디집","알집"])
+                        && ReadCells(firstTableRows[0]).SequenceEqual(["측정 항목","DIMZip","반디집","알집"])
                         && firstTableRows.Select(ReadCells).Any(cells=>cells.SequenceEqual(expectedCells))
                         && text.Contains("측정 조건") && text.Contains("무결성 판정"),
                         "The visible performance report shows both tables and measured values from the embedded Markdown");
@@ -190,7 +196,57 @@ internal static class Program
             }
             CheckShellOperation(["--quick-create",".zip",shellSource],"압축을 완료했습니다.","explorer-create-status.png");
             var shellZip=Directory.GetFiles(shellDirectory,"*.zip").Single(path=>path!=occupiedZip);
-            Check(Path.GetFileName(shellZip)=="source file.txt (2).zip","Explorer quick ZIP keeps the selected filename and leaves the existing output intact");
+            Check(Path.GetFileName(shellZip)=="source file.txt (2).zip","Explorer quick ZIP keeps the selected filename and leaves the existing output intact");            // Several selected items: one archive each, or one archive for all of them.
+            var batchDirectory=Directory.CreateDirectory(Path.Combine(temporary,"묶음 폴더")).FullName;
+            var batchFirst=Path.Combine(batchDirectory,"첫째.txt"); var batchSecond=Path.Combine(batchDirectory,"second.bin");
+            var batchFolder=Directory.CreateDirectory(Path.Combine(batchDirectory,"하위")).FullName;
+            var batchFirstBytes=TestData.RandomBytes(3000); var batchSecondBytes=TestData.RandomBytes(5000); var batchInnerBytes=TestData.RandomBytes(700);
+            File.WriteAllBytes(batchFirst,batchFirstBytes); File.WriteAllBytes(batchSecond,batchSecondBytes); File.WriteAllBytes(Path.Combine(batchFolder,"inner.dat"),batchInnerBytes);
+            byte[] ZipEntryBytes(string archive,string entry)
+            {
+                using var zip=ZipFile.OpenRead(archive);
+                using var data=zip.GetEntry(entry)!.Open();
+                using var copy=new MemoryStream(); data.CopyTo(copy); return copy.ToArray();
+            }
+            CheckShellOperation(["--quick-create-each",".zip",batchFirst,batchSecond,batchFolder],"압축을 완료했습니다.","explorer-create-each.png");
+            Check(Directory.GetFiles(batchDirectory,"*.zip").Select(Path.GetFileName).OrderBy(name=>name,StringComparer.Ordinal)
+                    .SequenceEqual(new[]{"second.bin.zip","첫째.txt.zip","하위.zip"}.OrderBy(name=>name,StringComparer.Ordinal))
+                && ZipEntryBytes(Path.Combine(batchDirectory,"첫째.txt.zip"),"첫째.txt").SequenceEqual(batchFirstBytes)
+                && ZipEntryBytes(Path.Combine(batchDirectory,"second.bin.zip"),"second.bin").SequenceEqual(batchSecondBytes)
+                && ZipEntryBytes(Path.Combine(batchDirectory,"하위.zip"),"하위/inner.dat").SequenceEqual(batchInnerBytes),
+                "Explorer compress-each makes one verified ZIP beside every selected item");
+            CheckShellOperation(["--quick-create-all",".zip",batchFirst,batchSecond,batchFolder],"압축을 완료했습니다.","explorer-create-all.png");
+            var bundleZip=Path.Combine(batchDirectory,"묶음 폴더.zip");
+            using(var bundle=ZipFile.OpenRead(bundleZip))
+                Check(bundle.Entries.Select(entry=>entry.FullName).OrderBy(name=>name,StringComparer.Ordinal)
+                        .SequenceEqual(new[]{"second.bin","첫째.txt","하위/","하위/inner.dat"}.OrderBy(name=>name,StringComparer.Ordinal)),
+                    "Explorer compress-together stores every selected item in one ZIP named after their folder");
+            Check(ZipEntryBytes(bundleZip,"첫째.txt").SequenceEqual(batchFirstBytes) && ZipEntryBytes(bundleZip,"하위/inner.dat").SequenceEqual(batchInnerBytes)
+                && File.ReadAllBytes(batchFirst).SequenceEqual(batchFirstBytes) && File.ReadAllBytes(batchSecond).SequenceEqual(batchSecondBytes),
+                "Explorer compress-together restores the selected bytes and leaves the sources unchanged");
+            CheckShellOperation(["--quick-create-all",".zip",batchFirst,batchSecond],"압축을 완료했습니다.");
+            Check(File.Exists(Path.Combine(batchDirectory,"묶음 폴더 (2).zip")) && new FileInfo(bundleZip).Length>0,
+                "A second compress-together keeps the earlier archive and numbers the new one");
+            CheckShellOperation(["--quick-create-each",".7z",batchFirst,batchFolder],"압축을 완료했습니다.");
+            CheckShellOperation(["--quick-create-all",".7z",batchFirst,batchSecond,batchFolder],"압축을 완료했습니다.","explorer-create-all-7z.png");
+            var sevenEach=Path.Combine(batchDirectory,"하위.7z"); var sevenAll=Path.Combine(batchDirectory,"묶음 폴더.7z");
+            var sevenEngine=new ArchiveService();
+            var sevenAllOut=Path.Combine(temporary,"batch-7z-all"); var sevenEachOut=Path.Combine(temporary,"batch-7z-each");
+            Await(sevenEngine.ExtractToNewDirectoryAsync(sevenAll,sevenAllOut)); Await(sevenEngine.ExtractToNewDirectoryAsync(sevenEach,sevenEachOut));
+            Check(File.Exists(Path.Combine(batchDirectory,"첫째.txt.7z"))
+                && File.ReadAllBytes(Path.Combine(sevenEachOut,"하위","inner.dat")).SequenceEqual(batchInnerBytes)
+                && File.ReadAllBytes(Path.Combine(sevenAllOut,"첫째.txt")).SequenceEqual(batchFirstBytes)
+                && File.ReadAllBytes(Path.Combine(sevenAllOut,"second.bin")).SequenceEqual(batchSecondBytes)
+                && File.ReadAllBytes(Path.Combine(sevenAllOut,"하위","inner.dat")).SequenceEqual(batchInnerBytes),
+                "Explorer compress-each and compress-together also make 7Z archives that restore the selected bytes");
+            var batchMissing=new QuickOperationWindow(["--quick-create-each",".zip",batchFirst,Path.Combine(batchDirectory,"없는 파일.txt")]) { ShowActivated=false };
+            batchMissing.Show(); Await(batchMissing.Completion); Pump();
+            try
+            {
+                Check(!((TextBlock)batchMissing.FindName("StatusText")).Text.Contains("완료") && !File.Exists(Path.Combine(batchDirectory,"첫째.txt (2).zip")),
+                    "Compress-each refuses the whole selection when an item is missing");
+            }
+            finally { batchMissing.Close(); }
             var video=Path.Combine(temporary,"영상 복사본.mp4");
             var chunk=new byte[1024*1024];
             var randomVideo=new Random(721);
@@ -345,9 +401,9 @@ internal static class Program
             }),"The startup page exposes all shared title bar buttons to pointer and window chrome input");
             Render(window,Path.Combine(Path.GetDirectoryName(output)!,"shared-title-home.png"));
             window.Width=760; window.Height=520; Pump(); window.UpdateLayout();
-            var startOpenBounds=startOpen.TransformToAncestor(window).TransformBounds(new Rect(startOpen.RenderSize));
+            var startOpenBounds=startOpen.TransformToAncestor(window).TransformBounds(new Rect(startOpen.RenderSize)); var startGuideBounds=startGuide.TransformToAncestor(window).TransformBounds(new Rect(startGuide.RenderSize));
             var startCreateBounds=startCreate.TransformToAncestor(window).TransformBounds(new Rect(startCreate.RenderSize));
-            Check(startOpen.IsVisible && startCreate.IsVisible && startOpenBounds.Top>=52 && startCreateBounds.Bottom<=window.ActualHeight && startCreateBounds.Right<=window.ActualWidth,"Start actions remain visible at 760x520");
+            Check(startOpen.IsVisible && startCreate.IsVisible && startOpenBounds.Top>=36 && startCreateBounds.Right<=window.ActualWidth && startGuide.IsVisible && startGuideBounds.Top>=startOpenBounds.Bottom && startGuideBounds.Bottom<=window.ActualHeight && startGuideBounds.Left>=0 && startGuideBounds.Right<=window.ActualWidth && window.FindName("StartOpenButton")==null && window.FindName("StartCreateButton")==null,"The start screen shows only guidance below the top actions at 760x520");
             Render(window,Path.Combine(Path.GetDirectoryName(output)!,"startup-small.png"));
             window.Width=1320; window.Height=800; Pump(); window.UpdateLayout();
 
@@ -456,12 +512,23 @@ internal static class Program
             var cancelled=false;
             var progressPreview=new CreationProgressWindow(window,zipPath,()=>cancelled=true);
             progressPreview.Show(); Pump();
+            var progressHeights=new List<double> { progressPreview.ActualHeight };
+            void RecordProgressHeight() { Pump(); progressPreview.UpdateLayout(); progressHeights.Add(progressPreview.ActualHeight); }
+            progressPreview.Update(new ArchiveCreationProgress(ArchiveOperationPhase.Compressing,null,0,null));
+            RecordProgressHeight();
             progressPreview.Update(new ArchiveCreationProgress(ArchiveOperationPhase.Compressing,"README.md",1,4,50,100));
+            RecordProgressHeight();
+            Render(progressPreview,Path.Combine(Path.GetDirectoryName(output)!,"creation-progress.png"));
             Check(((TextBlock)progressPreview.FindName("Count")).Text.Contains("1 / 4") && ((TextBlock)progressPreview.FindName("FilePercent")).Text=="50%","Progress distinguishes processed items and current file bytes");
             ((Button)progressPreview.FindName("Action")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             progressPreview.Update(new ArchiveCreationProgress(ArchiveOperationPhase.Verifying,"README.md",1,1));
             Check(cancelled && ((TextBlock)progressPreview.FindName("Heading")).Text=="취소 중","Cancellation ignores late progress until the operation finishes");
-            progressPreview.Finish("압축이 취소되었습니다","입력과 설정을 유지했습니다.");
+            RecordProgressHeight();
+            progressPreview.Finish("압축을 완료하지 못했습니다",string.Join(" ",Enumerable.Repeat("링크(심볼릭 링크·연결 폴더)는 압축하거나 풀 위치로 쓸 수 없습니다: C:\\긴 경로\\하위 폴더\\link",4)));
+            RecordProgressHeight();
+            Render(progressPreview,Path.Combine(Path.GetDirectoryName(output)!,"creation-progress-failed.png"));
+            Check(progressHeights[0]>0 && progressHeights.All(height=>height==progressHeights[0]),
+                "The in-app progress window keeps one height while preparing, compressing, cancelling and showing a long error");
             ((Button)progressPreview.FindName("Action")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump();
             var missingOutput=Path.Combine(temporary,"missing-output.zip");
             Await(window.CreateArchiveAsync(missingOutput,[Path.Combine(temporary,"missing-input")])); Pump();
@@ -478,6 +545,28 @@ internal static class Program
             var openResult=(Button)window.FindName("OpenCreateResultButton");
             Check(File.Exists(zipPath) && vm.Active==emptyDraft && openResult.IsVisible && openResult.IsEnabled,"Creation keeps its completion actions visible until the result is opened");
             Render(window,Path.Combine(Path.GetDirectoryName(output)!,"create-tab.png"));
+            var removeSelected=(Button)window.FindName("ToolbarRemoveSourceButton"); var sourcesHeader=(FrameworkElement)window.FindName("CreateSourcesPanel");
+            var sourcesTitle=(FrameworkElement)window.FindName("CreateSourcesTitle");
+            foreach(var headerWidth in new[]{640d,700,760,828,900,1000,1100,1320})
+            {
+                window.Width=headerWidth; Pump(); window.UpdateLayout(); Pump(); window.UpdateLayout();
+                var headerBounds=sourcesHeader.TransformToAncestor(window).TransformBounds(new Rect(sourcesHeader.RenderSize));
+                var removeBounds=removeSelected.TransformToAncestor(window).TransformBounds(new Rect(removeSelected.RenderSize));
+                var titleBounds=sourcesTitle.TransformToAncestor(window).TransformBounds(new Rect(sourcesTitle.RenderSize));
+                // Hit testing sees what is really drawn: a clipped edge of the button is not there to be hit.
+                bool Drawn(Point point)
+                {
+                    for(var hit=VisualTreeHelper.HitTest(window,point)?.VisualHit;hit!=null;hit=VisualTreeHelper.GetParent(hit)) if(hit==removeSelected) return true;
+                    return false;
+                }
+                var removeMiddle=(removeBounds.Top+removeBounds.Bottom)/2;
+                Check(removeSelected.IsVisible && Drawn(new Point(removeBounds.Right-2,removeMiddle)) && Drawn(new Point(removeBounds.Left+2,removeMiddle))
+                    && removeBounds.Right<=headerBounds.Right-1 && removeBounds.Left>=headerBounds.Left+1
+                    && (removeBounds.Top>=titleBounds.Bottom-.5 || removeBounds.Left>=titleBounds.Right-.5),
+                    $"The remove-selected button is fully visible beside or below the heading at window width {headerWidth}");
+                if(headerWidth==828) Render(window,Path.Combine(Path.GetDirectoryName(output)!,"create-header-828.png"));
+            }
+            window.Width=1320; Pump(); window.UpdateLayout();
             openResult.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); WaitUntil(()=>!vm.Busy); Pump();
             var first=vm.Active ?? throw new Exception("Create result did not open its real ZIP output");
             Check(first.FilePath==zipPath && first.Items.Count==3,"Opening the verified result shows only the checked compression sources");
@@ -970,6 +1059,8 @@ internal static class Program
             var close=more.ContextMenu.Items.OfType<MenuItem>().Single(item=>Equals(item.Header,"현재 작업 닫기"));
             close.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); more.ContextMenu.IsOpen=false; Pump();
             Check(vm.Active==null && empty.IsVisible && startOpen.IsVisible && startCreate.IsVisible && toolbar.IsVisible,"Closing the active workspace restores the start actions and file drop support");
+            Check(window.FindName("StartRecentPanel")==null && window.FindName("StartRecentList")==null && !more.ContextMenu.Items.OfType<MenuItem>().Any(item=>Equals(item.Header,"최근 파일") || Equals(item.Header,"즐겨찾기")),"Recent files and favorites are not offered anywhere");
+            Check(!((FrameworkElement)window.FindName("DropHint")).IsVisible,"The drop hint stays hidden until files are dragged over the window");
             window.Width=800; window.Height=560; Pump(); window.UpdateLayout(); Render(window,Path.Combine(Path.GetDirectoryName(output)!,"main-window-small.png"));
             Check(empty.IsVisible && empty.ActualWidth>0,"Empty start screen remains usable at small size");
             window.Width=760; window.Height=520; Await(window.ProcessArgumentsAsync(["--create",readme])); Pump(); window.UpdateLayout();
@@ -1002,7 +1093,10 @@ internal static class Program
                     var tabs=(TabControl)dialog.Content;
                     var extensions=tabs.Items.OfType<TabItem>().Single();
                     var panel=(DockPanel)extensions.Content;
-                    var list=(StackPanel)panel.Children.OfType<ScrollViewer>().Single().Content;
+                    Check(extensions.IsSelected && TextElement.GetForeground(panel) is SolidColorBrush { Color: var settingsInk }
+                        && settingsInk==((SolidColorBrush)app.Resources["Ink"]).Color && TextElement.GetFontWeight(panel)==FontWeights.Normal,
+                        "Text inside the selected settings tab keeps the normal dark colour and weight");
+                   var list=(StackPanel)panel.Children.OfType<ScrollViewer>().Single().Content;
                     dialog.UpdateLayout();
                     var rows=list.Children.OfType<Border>().Select(b=>(Grid)b.Child).ToArray();
                     iconCount=rows.Sum(row=>row.Children.OfType<Image>().Count(i=>i.Source is BitmapSource {PixelWidth:32}));
@@ -1017,7 +1111,7 @@ internal static class Program
                 finally { dialog.Close(); }
             }));
             settings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Check(iconCount==11,"Settings loads all eleven archive icon previews without opening Windows Settings");
+            Check(iconCount==15,"Settings shows an icon on all fifteen format rows without opening Windows Settings");
             var hash=(string)typeof(MainWindow).Assembly.GetType("Dimzip.Desktop.Services.UserChoiceHash")!.GetMethod("Compute")!
                 .Invoke(null,[".7z","S-1-5-21-1111111111-2222222222-3333333333-1001","DIMZIP.Archive.7z",133780000200000000L])!;
             Check(hash=="+YAEof4g1S4=","Default-app hash keeps the value format verified against Windows records");
@@ -1267,6 +1361,22 @@ internal static class Program
                 ((Button)prompt.FindName("KeepEditingButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)));
             Check(vm.Active==freshDraft,
                 "Changing only the split size asks before discarding a new draft");
+            string logText;
+            using(var logReader=new StreamReader(new FileStream(Directory.GetFiles(logFolder,"*.log").Single(),FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)))
+                logText=logReader.ReadToEnd();
+            var logLines=logText.Split('\n');
+            Check(Path.GetFileName(Directory.GetFiles(logFolder,"*.log").Single())==DateTime.Now.ToString("yyyy-MM-dd")+".log"
+                && logLines.Any(line=>line.Contains(" INFO ") && line.Contains("Create") && line.Contains("시작") && line.Contains("source file.txt"))
+                && logLines.Any(line=>line.Contains("Create") && line.Contains("완료") && line.Contains(" ms"))
+                && logLines.Any(line=>line.Contains("Extract") && line.Contains("시작") && line.Contains("->"))
+                && logLines.Any(line=>line.Contains("Extract") && line.Contains("완료")),
+                "Compression and extraction write start and completion lines to the dated log file");
+            Check(logLines.Any(line=>line.Contains("ERROR") && line.Contains("Explorer") && line.Contains("실패") && line.Contains("damaged.zip"))
+                && logText.Contains("   at ")|logText.Contains("   위치: ")
+                && logLines.Any(line=>line.Contains(" WARN ") && line.Contains("취소") && line.Contains("cancel-large.bin")),
+                "A failed operation is logged with its stack and a cancelled one with its source");
+            Check(!logText.Contains(OperationLog.DefaultFolder) && OperationLog.Folder==logFolder,
+                "Checks write their log to a temporary folder, not the user's log folder");
             Console.WriteLine($"All {count} desktop checks passed."); return 0;
         }
         catch(Exception ex) { Console.Error.WriteLine(ex); return 1; }
@@ -1276,7 +1386,9 @@ internal static class Program
             if(window?.DataContext is MainViewModel vm) vm.Active=null;
             window?.Close();
             app.Shutdown();
+            OperationLog.Stop();
             Directory.Delete(temporary,true);
+            if(Directory.Exists(logFolder)) Directory.Delete(logFolder,true);
         }
     }
     private static void Pump()=>Dispatcher.CurrentDispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);

@@ -69,7 +69,9 @@
       <DimzipLine Include="global using System.Net.Http%3B" />
       <DimzipLine Include="global using System.Threading%3B" />
       <DimzipLine Include="global using System.Threading.Tasks%3B" />
-      <DimzipLine Include="[assembly: System.Reflection.AssemblyTitle(&quot;$(AssemblyName)&quot;)]" />
+      <!-- Windows shows the title as the program name in Task Manager and the Open with list. -->
+      <DimzipLine Condition="'$(Product)' == ''" Include="[assembly: System.Reflection.AssemblyTitle(&quot;$(AssemblyName)&quot;)]" />
+      <DimzipLine Condition="'$(Product)' != ''" Include="[assembly: System.Reflection.AssemblyTitle(&quot;$(Product)&quot;)]" />
       <DimzipLine Include="[assembly: System.Reflection.AssemblyVersion(&quot;$(Version).0&quot;)]" />
       <DimzipLine Include="[assembly: System.Reflection.AssemblyFileVersion(&quot;$(Version).0&quot;)]" />
       <DimzipLine Include="[assembly: System.Reflection.AssemblyInformationalVersion(&quot;$(Version)&quot;)]" />

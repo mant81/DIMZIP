@@ -1,4 +1,4 @@
-# DIMZIP 화면
+# DIMZip 화면
 
 [상위 문서 목차](../README.md)
 

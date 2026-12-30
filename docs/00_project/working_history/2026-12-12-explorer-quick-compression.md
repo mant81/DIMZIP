@@ -1,16 +1,16 @@
 # 탐색기 우클릭 빠른 압축 메뉴 0.1.3
 
-파일이나 폴더 하나를 선택하면 탐색기 메뉴에 다음 세 항목이 DIMZIP 아이콘과 함께 같은 단계에 표시된다. 예시는 `dimzip_inst_x64_0.1.0.msi`를 선택한 경우다.
+파일이나 폴더 하나를 선택하면 탐색기 메뉴에 다음 세 항목이 DIMZip 아이콘과 함께 같은 단계에 표시된다. 예시는 `dimzip_inst_x64_0.1.0.msi`를 선택한 경우다.
 
 1. `dimzip_inst_x64_0.1.0.msi.zip으로 압축하기(Z)`
 2. `dimzip_inst_x64_0.1.0.msi.7z으로 압축하기(7)`
-3. `DIMZIP으로 압축하기(L)…`
+3. `DIMZip으로 압축하기(L)…`
 
 빠른 압축은 선택한 항목의 전체 이름 뒤에 확장자를 붙여 같은 위치에 저장한다. 기존 이름과 겹치면 번호를 붙이고, 압축 파일을 전체 재해제해 원본 SHA-256과 파일·폴더 목록을 대조한 뒤 반영한다. 긴 이름은 메뉴에서 줄여 표시한다.
 
-`DIMZIP으로 압축하기…`는 선택 항목이 채워진 압축 설정을 연다. 여러 항목을 선택하면 이 메뉴에서 선택한 파일과 폴더를 함께 설정한다. 지원하는 압축 파일에는 `DIMZIP으로 압축 풀기`도 표시된다.
+`DIMZip으로 압축하기…`는 선택 항목이 채워진 압축 설정을 연다. 여러 항목을 선택하면 이 메뉴에서 선택한 파일과 폴더를 함께 설정한다. 지원하는 압축 파일에는 `DIMZip으로 압축 풀기`도 표시된다.
 
-EXE와 MSI는 현재 사용자 범위에 x64 셸 확장을 등록한다. 두 방식의 DIMZIP 탐색기 등록이 있을 때 EXE 등록이 우선한다. Windows 11 기본 메뉴에서는 `추가 옵션 표시`로 연다. [Microsoft의 탐색기 메뉴 설명](https://blogs.windows.com/blog/2021/07/19/extending-the-context-menu-and-share-dialog-in-windows-11/)
+EXE와 MSI는 현재 사용자 범위에 x64 셸 확장을 등록한다. 두 방식의 DIMZip 탐색기 등록이 있을 때 EXE 등록이 우선한다. Windows 11 기본 메뉴에서는 `추가 옵션 표시`로 연다. [Microsoft의 탐색기 메뉴 설명](https://blogs.windows.com/blog/2021/07/19/extending-the-context-menu-and-share-dialog-in-windows-11/)
 
 
 ## 검증

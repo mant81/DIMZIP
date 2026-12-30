@@ -1,4 +1,4 @@
-# DIMZIP 비기능 요구사항
+# DIMZip 비기능 요구사항
 
 [상위 문서 목차](../README.md)
 

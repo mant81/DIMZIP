@@ -1,6 +1,6 @@
-# DIMZIP 문서
+# DIMZip 문서
 
-[<img src="02_screen/brand/MainMark.png" width="40" alt="DIMZIP">](02_screen/brand/README.md) [로고와 압축 파일 아이콘 11종](02_screen/brand/README.md)
+[<img src="02_screen/brand/MainMark.png" width="40" alt="DIMZip">](02_screen/brand/README.md) [로고와 압축 파일 아이콘 11종](02_screen/brand/README.md)
 
 문서는 역할별 하네스 구조로 분류합니다. 문서 추가·이동 시 해당 분류 README와 필요한 상위 목차를 갱신합니다.
 
@@ -24,7 +24,7 @@
 
 [오픈소스 구성 요소](03_architecture/OPEN_SOURCE_LIBRARIES.md)
 
-[성능 테스트 결과 — DIMZIP·반디집·알집](10_test/DIMZIP_PERFORMANCE_RESULTS.md)
+[성능 테스트 결과 — DIMZip·반디집·알집](10_test/DIMZIP_PERFORMANCE_RESULTS.md)
 
 개발 문서·결과서·화면 캡처는 역할별 분류 폴더로 이동했습니다. 결과서의 검사 기록은 기록 당시 범위이며 현재 상태의 검사 통과를 뜻하지 않습니다.
 - [PRD v2 개발 계획·수용 기준](00_project/working_history/2026-11-17-prd-plan.md)
@@ -61,7 +61,7 @@
 - [압축 해제 결과 정보와 압축 완료 창 원복](00_project/working_history/2026-11-25-result-capacity.md)
 - [ZIP·7Z·RAR 분할 압축과 해제](00_project/working_history/2026-11-27-split-archives.md)
 
-[기존 작업 자료: 화면](02_screen/working_history/README.md) · [검증](10_test/working_history/README.md) · [개발 중간 자료](00_project/working_history/workspace-archive/README.md)
+[기존 작업 자료: 화면](02_screen/working_history/README.md) · [검증](10_test/working_history/README.md) · 개발 중간 자료(`00_project/working_history/workspace-archive/`, 저장소에 올리지 않는 로컬 자료)
 
 - [압축하기 참조 화면 적용](00_project/working_history/2026-11-27-compression-reference-ui.md)
 - [압축 설정 UI·UX 정리](00_project/working_history/2026-11-30-compression-settings-ux.md)
@@ -72,8 +72,8 @@
 - [설치 후 탐색기 우클릭 압축·풀기](00_project/working_history/2026-12-12-explorer-context-menu.md)
 - [탐색기 우클릭 빠른 압축 메뉴 0.1.3](00_project/working_history/2026-12-12-explorer-quick-compression.md)
 - [탐색기 압축 파일 우클릭 메뉴 0.1.4](00_project/working_history/2026-12-12-explorer-extraction-menu.md)
-- [DIMZIP 0.1.5 설치 용량 개선](00_project/working_history/2026-12-13-install-size.md)
-- [DIMZIP 오프라인 설치 파일 다운로드 크기 개선](00_project/working_history/2026-12-15-offline-installer-download.md)
+- [DIMZip 0.1.5 설치 용량 개선](00_project/working_history/2026-12-13-install-size.md)
+- [DIMZip 오프라인 설치 파일 다운로드 크기 개선](00_project/working_history/2026-12-15-offline-installer-download.md)
 - [도움말 성능 테스트 결과](00_project/working_history/2026-12-15-performance-results-in-app.md)
 - [탐색기 우클릭 새 폴더](00_project/working_history/2026-12-15-explorer-new-folder.md)
 - [탐색기 새 폴더 메뉴 위치 개선](00_project/working_history/2026-12-16-explorer-new-folder-position.md)
@@ -104,5 +104,6 @@
 - [.NET Framework 4.8.1 전용 빌드와 압축 해제 결함 수정](00_project/working_history/2026-12-30-framework-build.md)
 - [260자를 넘는 경로 지원](00_project/working_history/2026-12-30-long-paths.md)
 - [압축 풀기 속도와 진행 표시](00_project/working_history/2026-12-30-extraction-speed.md)
+- [기능 점검: 링크 오류, 진행 창, 작업 로그, 화면 스타일](00_project/working_history/2026-12-30-feature-check.md)
 
 [간결한 UI 개선 결과](00_project/working_history/simple-ui.md)

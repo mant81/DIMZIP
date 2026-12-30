@@ -10,7 +10,7 @@
 
 ## DIMZ v1
 
-- DIMZIP 전용 64바이트 버전 헤더 + 표준 ZIP payload 구조를 [형식 명세](../../04_data/DIMZ_FORMAT_V1.md)에 정의했다. 동명 타사 형식과 호환하지 않는다.
+- DIMZip 전용 64바이트 버전 헤더 + 표준 ZIP payload 구조를 [형식 명세](../../04_data/DIMZ_FORMAT_V1.md)에 정의했다. 동명 타사 형식과 호환하지 않는다.
 - 헤더 버전·예약 값·길이·payload SHA-256을 확인한 후 ZIP payload를 기존 안전한 열기·검사·해제 경로로 전달한다.
 - 생성 시 기존 ZIP 원본 manifest/SHA-256 전체 왕복 검증 후 payload를 감싸고, 최종 위치에 반영하기 전에 헤더·SHA-256·CRC를 다시 확인한다.
 - payload tamper 거부, 중첩 파일·빈 폴더 생성·열기·검사·안전 해제가 통과했다. 추가·삭제 편집과 암호화는 지원하지 않는다.

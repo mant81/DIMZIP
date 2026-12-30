@@ -37,11 +37,11 @@ public sealed class DimzRecoveryKey : IDisposable
         if (text.Length > MaxTextLength) throw new InvalidDataException("복구키 텍스트가 너무 깁니다.");
         var content = text.AsSpan().Trim();
         if (!content.StartsWith(ExportPrefix, StringComparison.Ordinal))
-            throw new InvalidDataException("DIMZIP 복구키 형식이 올바르지 않습니다.");
+            throw new InvalidDataException("DIMZip 복구키 형식이 올바르지 않습니다.");
         var parts = content[ExportPrefix.Length..];
         var separator = parts.IndexOf(':');
         if (separator < 1 || parts.Length - separator - 1 != 64)
-            throw new InvalidDataException("DIMZIP 복구키 체크섬이 없거나 올바르지 않습니다.");
+            throw new InvalidDataException("DIMZip 복구키 체크섬이 없거나 올바르지 않습니다.");
 
         var privateBytes = Array.Empty<byte>();
         var rsa = new RSACng();
@@ -51,14 +51,14 @@ public sealed class DimzRecoveryKey : IDisposable
             privateBytes = Convert.FromBase64String(parts[..separator].ToString());
             var checksum = Org.BouncyCastle.Utilities.Encoders.Hex.DecodeStrict(parts[(separator + 1)..].ToString());
             if (!FrameworkCrypto.FixedTimeEquals(checksum, FrameworkCrypto.HashData(privateBytes)))
-                throw new InvalidDataException("DIMZIP 복구키 체크섬이 일치하지 않습니다.");
+                throw new InvalidDataException("DIMZip 복구키 체크섬이 일치하지 않습니다.");
 
             var keyInfo = Org.BouncyCastle.Security.PrivateKeyFactory.CreateKey(privateBytes);
             if (keyInfo is not Org.BouncyCastle.Crypto.Parameters.RsaPrivateCrtKeyParameters parameters)
                 throw new InvalidDataException("RSA ?? ????.");
             rsa.ImportParameters(Org.BouncyCastle.Security.DotNetUtilities.ToRSAParameters(parameters));
             if (rsa.KeySize != KeySize)
-                throw new InvalidDataException("DIMZIP에서 지원하지 않는 복구키입니다.");
+                throw new InvalidDataException("DIMZip에서 지원하지 않는 복구키입니다.");
 
             // Validate that this private key can recover data wrapped by its public half.
             var challenge = new byte[32];
@@ -67,7 +67,7 @@ public sealed class DimzRecoveryKey : IDisposable
             try
             {
                 if (!FrameworkCrypto.FixedTimeEquals(challenge, recovered))
-                    throw new InvalidDataException("DIMZIP 복구키의 키쌍이 일치하지 않습니다.");
+                    throw new InvalidDataException("DIMZip 복구키의 키쌍이 일치하지 않습니다.");
             }
             finally
             {
@@ -81,7 +81,7 @@ public sealed class DimzRecoveryKey : IDisposable
         }
         catch (Exception ex) when (ex is FormatException or CryptographicException or ArgumentException or IOException)
         {
-            throw new InvalidDataException("DIMZIP 복구키가 손상되었거나 올바르지 않습니다.", ex);
+            throw new InvalidDataException("DIMZip 복구키가 손상되었거나 올바르지 않습니다.", ex);
         }
         finally
         {

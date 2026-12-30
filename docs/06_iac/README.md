@@ -1,4 +1,4 @@
-# DIMZIP 환경·배포
+# DIMZip 환경·배포
 
 [상위 문서 목차](../README.md)
 

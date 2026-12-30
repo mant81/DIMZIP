@@ -4,7 +4,7 @@
 
 ## 변경
 
-- DIMZIP의 기존 파랑 입체 상자와 흰 지퍼 DrawingImage를 바탕으로 16·24·32·48·64·128·256px PNG 프레임을 담은 Windows ICO를 만들었다.
+- DIMZip의 기존 파랑 입체 상자와 흰 지퍼 DrawingImage를 바탕으로 16·24·32·48·64·128·256px PNG 프레임을 담은 Windows ICO를 만들었다.
 - `ApplicationIcon`으로 컴파일된 EXE에 아이콘을 포함하고, 동일한 ICO를 WPF 메인 창/작업표시줄에도 지정했다.
 - `tools/New-DimzipIcon.ps1`로 `src/Dimzip.Desktop/Assets/Dimzip.ico`를 재생성할 수 있다.
 

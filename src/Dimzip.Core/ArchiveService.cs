@@ -62,6 +62,17 @@ public sealed partial class ArchiveService
         CancellationToken cancellationToken, IProgress<ArchiveOperationPhase>? progress,
         IProgress<ArchiveCreationProgress>? detailedProgress, bool store) => Task.Run(() =>
     {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var sources = inputFiles.ToArray();
+        OperationLog.Info("Create", $"시작 {output} · 수준 {level} · 원본 {sources.Length}개: {string.Join(" | ", sources.Take(20))}");
+        CreateCore(output, sources, level, cancellationToken, progress, detailedProgress, store);
+        OperationLog.Info("Create", $"완료 {output} · {(File.Exists(output) ? new FileInfo(output).Length.ToString("N0") + " bytes · " : "")}{watch.ElapsedMilliseconds:N0} ms");
+    }, cancellationToken);
+
+    private void CreateCore(string output, IEnumerable<string> inputFiles, ArchiveCompressionLevel level,
+        CancellationToken cancellationToken, IProgress<ArchiveOperationPhase>? progress,
+        IProgress<ArchiveCreationProgress>? detailedProgress, bool store)
+    {
         using var lease = LockArchive(output, cancellationToken);
         progress?.Report(ArchiveOperationPhase.Compressing);
         var detail = detailedProgress == null ? null : new CreationProgressReporter(detailedProgress);
@@ -94,7 +105,7 @@ public sealed partial class ArchiveService
         RequireZip(output);
         if (File.Exists(output)) throw new IOException("같은 이름의 압축 파일이 이미 있습니다.");
         Rewrite(output, null, inputFiles, [], cancellationToken, store ? CompressionLevel.NoCompression : compression, progress, detail);
-    }, cancellationToken);
+    }
 
     private (HashSet<string> Names, Dictionary<string, byte[]> FileHashes) CreateDimz(string output, IEnumerable<string> inputs, CancellationToken token, CompressionLevel compression, IProgress<ArchiveOperationPhase>? progress, CreationProgressReporter? detail, string? scratchDirectory = null)
     {
@@ -299,10 +310,19 @@ public sealed partial class ArchiveService
 
     private Task ExtractAsync(string archive, string destination, IEnumerable<string>? selectedPaths, bool overwrite, bool newDirectory, CancellationToken cancellationToken) => Task.Run(() =>
     {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var selected = selectedPaths?.ToArray();
+        OperationLog.Info("Extract", $"시작 {archive} -> {destination} · {(selected == null ? "전체" : $"선택 {selected.Length}개")}{(newDirectory ? " · 새 폴더" : "")}{(overwrite ? " · 덮어쓰기" : "")}");
+        ExtractCore(archive, destination, selected, overwrite, newDirectory, cancellationToken);
+        OperationLog.Info("Extract", $"완료 {archive} -> {destination} · {watch.ElapsedMilliseconds:N0} ms");
+    }, cancellationToken);
+
+    private void ExtractCore(string archive, string destination, IEnumerable<string>? selectedPaths, bool overwrite, bool newDirectory, CancellationToken cancellationToken)
+    {
         if (IsRawSplitFirstPart(archive))
         {
             using var assembled = AssembleSplit(archive, cancellationToken);
-            ExtractAsync(assembled.ArchivePath, destination, selectedPaths, overwrite, newDirectory, cancellationToken).GetAwaiter().GetResult();
+            ExtractCore(assembled.ArchivePath, destination, selectedPaths, overwrite, newDirectory, cancellationToken);
             return;
         }
         if (IsTarPath(archive))
@@ -332,7 +352,7 @@ public sealed partial class ArchiveService
         RequireReadableArchive(archive);
         using var zip = OpenZipArchive(archive, cancellationToken);
         ExtractZip(zip, destination, selectedPaths, overwrite, newDirectory, cancellationToken);
-    }, cancellationToken);
+    }
 
     private void ExtractZip(ZipArchive zip, string destination, IEnumerable<string>? selectedPaths, bool overwrite, bool newDirectory, CancellationToken cancellationToken)
     {
@@ -744,7 +764,8 @@ public sealed partial class ArchiveService
     private static void RejectLinks(string path, HashSet<string>? visited = null)
     {
         for (var current = Path.GetFullPath(path); current != null && visited?.Add(current) != false; current = Path.GetDirectoryName(current))
-            if ((File.Exists(current) || Directory.Exists(current)) && (File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0) throw new IOException("링크 경로에는 파일을 기록하거나 링크를 추가할 수 없습니다.");
+            if ((File.Exists(current) || Directory.Exists(current)) && File.IsLink(current))
+                throw new IOException("링크(심볼릭 링크·연결 폴더)는 압축하거나 풀 위치로 쓸 수 없습니다: " + current);
     }
     private static void EnsureDirectories(string path, List<string> created)
     {

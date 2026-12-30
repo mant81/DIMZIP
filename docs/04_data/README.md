@@ -1,4 +1,4 @@
-# DIMZIP 데이터
+# DIMZip 데이터
 
 - [DIMZ v2 비암호 형식](DIMZ_FORMAT_V2.md)
 - [DIMZ v3 암호화 형식](DIMZ_FORMAT_V3.md)

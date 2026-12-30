@@ -1,4 +1,4 @@
-# DIMZIP 연계
+# DIMZip 연계
 
 [상위 문서 목차](../README.md)
 

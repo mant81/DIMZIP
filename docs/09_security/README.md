@@ -1,4 +1,4 @@
-# DIMZIP 보안
+# DIMZip 보안
 
 [상위 문서 목차](../README.md)
 
