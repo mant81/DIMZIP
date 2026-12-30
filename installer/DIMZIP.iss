@@ -120,6 +120,9 @@ Root: HKLM; Subkey: "Software\DIMZIP\Capabilities"; ValueType: string; ValueName
 Root: HKLM; Subkey: "Software\DIMZIP\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "{cm:ArchiveDescription}"
 Root: HKLM; Subkey: "Software\DIMZIP\Capabilities"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: """{app}\Dimzip.exe"",0"
 
+Root: HKCU; Subkey: "Software\DIMZIP"; Flags: dontcreatekey uninsdeletekeyifempty
+Root: HKCU; Subkey: "Software\DIMZIP\PreviousDefaults"; Flags: dontcreatekey uninsdeletekey
+
 #sub RegisterArchive
   #if !FileExists(SourcePath + "icons\" + Ext + ".ico")
     #error Missing archive icon
@@ -128,8 +131,9 @@ Root: HKLM; Subkey: "Software\DIMZIP\Capabilities\FileAssociations"; ValueType: 
 Root: HKLM; Subkey: "Software\Classes\.{#Ext}\OpenWithProgids"; ValueType: string; ValueName: "DIMZIP.Archive.{#Ext}"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKLM; Subkey: "Software\Classes\DIMZIP.Archive.{#Ext}"; ValueType: string; ValueData: "DIMZIP {#UpperCase(Ext)}"; Flags: uninsdeletekey
 Root: HKLM; Subkey: "Software\Classes\DIMZIP.Archive.{#Ext}\DefaultIcon"; ValueType: string; ValueData: """{app}\Dimzip.exe"",0"
-Root: HKCU; Subkey: "Software\Classes\DIMZIP.Archive.{#Ext}\DefaultIcon"; Flags: dontcreatekey uninsdeletekey
+; Uninstall runs these in reverse, so the parent key comes first.
 Root: HKCU; Subkey: "Software\Classes\DIMZIP.Archive.{#Ext}"; Flags: dontcreatekey uninsdeletekeyifempty
+Root: HKCU; Subkey: "Software\Classes\DIMZIP.Archive.{#Ext}\DefaultIcon"; Flags: dontcreatekey uninsdeletekey
 Root: HKLM; Subkey: "Software\Classes\DIMZIP.Archive.{#Ext}\shell\open\command"; ValueType: string; ValueData: """{app}\Dimzip.exe"" ""%1"""
 #endsub
 #dim Formats[11] {"zip", "7z", "dimz", "rar", "tar", "tgz", "gz", "bz2", "xz", "zst", "zstd"}
@@ -304,6 +308,28 @@ begin
     RegDeleteValue(HKCU, Key, 'DIMZIP.FallbackProgId');
   end;
   RegDeleteValue(HKCU, Key + '\OpenWithProgids', ProgId);
+  { Safety net when the application could not run: never leave a choice for a removed app. }
+  Key := 'Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.' + FormatName + '\UserChoice';
+  if RegQueryStringValue(HKCU, Key, 'ProgId', Existing) and (CompareText(Existing, ProgId) = 0) then
+    RegDeleteKeyIncludingSubkeys(HKCU, Key);
+end;
+
+{ Windows keeps a loaded DLL from being deleted but lets it be moved on the same drive.
+  Moving it out lets the application folder disappear right away, without a restart. }
+function MoveLoadedMenuAside(FileName: String): Boolean;
+var
+  Target: String;
+begin
+  Target := GenerateUniqueName(ExpandConstant('{win}\Temp'), '.tmp');
+  Result := RenameFile(FileName, Target);
+  if not Result then
+  begin
+    Log('Could not move the loaded DIMZIP Explorer menu DLL: ' + IntToStr(DLLGetLastError));
+    exit;
+  end;
+  Log('Moved the loaded DIMZIP Explorer menu DLL to ' + Target);
+  if not DeleteFileOnRestart(Target, 0, MOVEFILE_DELAY_UNTIL_REBOOT) then
+    Log('Could not queue removal of the moved DLL: ' + IntToStr(DLLGetLastError));
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
@@ -311,16 +337,20 @@ var
   Folder, FileName, NameVersion: String;
   Entry: TFindRec;
   CurrentVersion, LegacyVersion: Int64;
+  ResultCode: Integer;
 begin
   if CurUninstallStep <> usUninstall then exit;
   UnregisterExplorerMenu;
+  { Gives formats back to the app that opened them before DIMZIP. Must run before the files are removed. }
+  if not Exec(ExpandConstant('{app}\Dimzip.exe'), '--release-defaults', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+    Log('Could not release default apps: ' + SysErrorMessage(ResultCode));
 #sub ClearArchiveFallback
   RemoveArchiveFallback('{#Ext}');
 #endsub
 #for {Index = 0; Index < DimOf(Formats); Index++} Ext = Formats[Index], ClearArchiveFallback
   if not TryPackMenuVersion('{#AppVersion}', CurrentVersion) then exit;
 
-  { The old uninstall log may not have the uninsrestartdelete flag. }
+  { Covers this version and any previous one that was still loaded during an upgrade. }
   Folder := AddBackslash(ExpandConstant('{app}'));
   if not FindFirst(Folder + MenuFilePrefix + '*' + MenuFileSuffix, Entry) then exit;
   try
@@ -332,18 +362,18 @@ begin
         NameVersion := Copy(Entry.Name, Length(MenuFilePrefix) + 1,
           Length(Entry.Name) - Length(MenuFilePrefix) - Length(MenuFileSuffix));
         if TryPackMenuVersion(NameVersion, LegacyVersion) and
-           (ComparePackedVersion(LegacyVersion, CurrentVersion) < 0) then
+           (ComparePackedVersion(LegacyVersion, CurrentVersion) <= 0) then
         begin
           FileName := Folder + Entry.Name;
-          if not DeleteFile(FileName) and FileExists(FileName) then
+          if not DeleteFile(FileName) and FileExists(FileName) and not MoveLoadedMenuAside(FileName) then
           begin
             if DeleteFileOnRestart(FileName, 0, MOVEFILE_DELAY_UNTIL_REBOOT) then
             begin
               LegacyExplorerMenuRestartRequired := True;
-              Log('Queued removal of previous DIMZIP Explorer menu DLL: ' + FileName);
+              Log('Queued removal of DIMZIP Explorer menu DLL: ' + FileName);
             end
             else
-              Log('Could not queue removal of previous DIMZIP Explorer menu DLL: ' + IntToStr(DLLGetLastError));
+              Log('Could not queue removal of DIMZIP Explorer menu DLL: ' + IntToStr(DLLGetLastError));
           end;
         end;
       end;

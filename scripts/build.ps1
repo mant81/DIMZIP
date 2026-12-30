@@ -14,25 +14,22 @@ $buildLock = $null
 
 Push-Location $projectRoot
 try {
-    Get-Command dotnet -ErrorAction Stop | Out-Null
     if ($Distribution -and $Configuration -ne 'Release') { throw 'Distribution packages require Release configuration.' }
     $buildLock = & (Join-Path $PSScriptRoot 'lock-build.ps1')
 
-    Write-Host "Restoring solution..."
-    dotnet restore Dimzip.sln
-    if ($LASTEXITCODE -ne 0) { throw "Restore failed (exit $LASTEXITCODE)." }
+    Write-Host "Restoring build packages..."
+    & (Join-Path $PSScriptRoot 'restore.ps1')
 
     Write-Host "Building solution ($Configuration)..."
-    dotnet build Dimzip.sln --configuration $Configuration --no-restore
-    if ($LASTEXITCODE -ne 0) { throw "Build failed (exit $LASTEXITCODE)." }
+    & (Join-Path $PSScriptRoot 'msbuild.ps1') -Configuration $Configuration
 
     Write-Host "Running mandatory archive integrity checks..."
-    dotnet run --project tests/Dimzip.Core.Tests --configuration $Configuration --no-build --no-restore
+    & "tests/Dimzip.Core.Tests/bin/$Configuration/net481/Dimzip.Core.Tests.exe"
     if ($LASTEXITCODE -ne 0) { throw "Archive integrity checks failed (exit $LASTEXITCODE). Publish was blocked." }
 
     if ($Distribution) {
         Write-Host 'Running real-file WPF checks...'
-        dotnet run --project tests/Dimzip.Desktop.Smoke --configuration Release --no-build --no-restore
+        & 'tests/Dimzip.Desktop.Smoke/bin/Release/net481/Dimzip.Desktop.Smoke.exe'
         if ($LASTEXITCODE -ne 0) { throw "WPF checks failed (exit $LASTEXITCODE). Publish was blocked." }
         & (Join-Path $PSScriptRoot 'publish-app.ps1') -Distribution -DistributionDirectory $DistributionDirectory
         return

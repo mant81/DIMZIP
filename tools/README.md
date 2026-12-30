@@ -5,10 +5,16 @@
 | 경로 | 역할 |
 |---|---|
 | [build-exe.cmd](../build-exe.cmd) | Core·WPF 검증을 통과한 Windows x64 .NET Framework 4.8.1 앱 게시 |
+| [restore.ps1](../scripts/restore.ps1) | [packages.xml](../build/packages.xml)의 고정 버전 패키지를 받고 SHA-256 확인 |
+| [msbuild.ps1](../scripts/msbuild.ps1) | Windows 내장 .NET Framework MSBuild로 솔루션 빌드. `dotnet`을 사용하지 않음 |
 | [Test-Package.ps1](Test-Package.ps1) | `release/app` 게시물과 빌드 매니페스트 검증 |
 | [Test-PackageIntegrity.ps1](Test-PackageIntegrity.ps1) | 복사본의 변조·Framework 설정 누락·목록 외 파일을 검사기가 거부하는지 검증 |
 | [build-installer.ps1](../build-installer.ps1) | 앱 재빌드·게시 검증 후 Inno Setup 설치 파일 및 SHA-256 생성 |
 | [DIMZIP.iss](../installer/DIMZIP.iss) | 시스템 전체 설치 경로·파일·바로가기 정의 |
+
+공통 빌드 설정은 [Dimzip.props](../build/Dimzip.props)와 [Dimzip.targets](../build/Dimzip.targets), 실행 설정은 [App.config](../build/App.config)에 있다. 패키지 버전을 바꾸면 `packages.xml`, `Dimzip.targets`의 참조 경로, `App.config`의 리디렉션을 함께 고친다. `Test-Package.ps1`이 리디렉션과 실제 DLL 버전을 대조한다.
+
+Inno Setup은 설치 파일(`dimzip_inst_x64_<버전>.exe`)을 묶을 때만 쓴다. 앱 빌드에는 필요하지 않다. `build-exe.cmd`는 탐색기 메뉴 DLL을 함께 만들므로 Visual Studio C++ Build Tools가 필요하고, `build.cmd`에는 필요하지 않다.
 
 앱 버전의 정본은 `src/Dimzip.Desktop/Dimzip.Desktop.csproj`의 `Version`이다. 설치 스크립트는 그 값을 읽어 컴파일러에 전달하므로 ISS 파일에 버전을 중복해서 적지 않는다.
 

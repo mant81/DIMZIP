@@ -1,17 +1,14 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="..\..\build\Dimzip.props" />
   <PropertyGroup>
-    <TargetFramework>net481</TargetFramework>
-    <LangVersion>latest</LangVersion>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
+    <ProjectGuid>{14162722-B1F3-40D7-A143-6F45696E43B6}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <AssemblyName>Dimzip.Core</AssemblyName>
+    <RootNamespace>Dimzip.Core</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="System.IO.Compression" />
-    <Reference Include="System.IO.Compression.FileSystem" />
-    <PackageReference Include="SharpCompress" Version="0.50.11" />
-    <PackageReference Include="System.Text.Json" Version="10.0.16" />
-    <PackageReference Include="PolySharp" Version="1.15.0" PrivateAssets="all" />
-    <PackageReference Include="BouncyCastle.Cryptography" Version="2.6.2" />
-    <PackageReference Include="SharpZipLib" Version="1.4.2" />
+    <Compile Include="**\*.cs" Exclude="bin\**;obj\**" />
   </ItemGroup>
+  <Import Project="..\..\build\Dimzip.targets" />
 </Project>

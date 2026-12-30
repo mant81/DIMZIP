@@ -17,6 +17,12 @@ foreach ($name in $required) {
 if ($config.configuration.startup.supportedRuntime.sku -ne '.NETFramework,Version=v4.8.1') {
     throw 'Incorrect .NET Framework startup configuration.'
 }
+foreach ($dependency in $config.configuration.runtime.assemblyBinding.dependentAssembly) {
+    $name = $dependency.assemblyIdentity.name
+    $library = Join-Path $root "$name.dll"
+    if (-not (Test-Path -LiteralPath $library -PathType Leaf)) { throw "Redirected assembly missing: $name" }
+    if ([string][Reflection.AssemblyName]::GetAssemblyName($library).Version -ne $dependency.bindingRedirect.newVersion) { throw "Binding redirect mismatch: $name" }
+}
 $assembly = [Reflection.AssemblyName]::GetAssemblyName((Join-Path $root 'Dimzip.exe'))
 if ($assembly.ProcessorArchitecture -ne 'Amd64') { throw 'Expected a managed x64 executable.' }
 $actualVersion = (Get-Item -LiteralPath (Join-Path $root 'Dimzip.exe')).VersionInfo.ProductVersion

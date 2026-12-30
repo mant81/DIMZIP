@@ -90,5 +90,7 @@
 - [압축 확장자 등록 확인](2026-12-28-extension-registration-check.md)
 - [탐색기 빠른 압축 예상 시간](2026-12-28-quick-progress-eta.md)
 - [탐색기 메뉴 제거와 재부팅 시 DLL 정리](2026-12-29-explorer-menu-uninstall.md)
+- [확장자 적용 후 Windows 기본 앱 연결](2026-12-30-default-app-guidance.md)
+- [.NET Framework 4.8.1 전용 빌드와 압축 해제 결함 수정](2026-12-30-framework-build.md)
 
 [간결한 UI 개선 결과](simple-ui.md)

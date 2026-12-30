@@ -73,7 +73,7 @@ public sealed partial class ArchiveService
                         throw new InvalidDataException("압축 항목의 실제 해제 크기가 다릅니다.");
                     output.Flush(flushToDisk: true);
                     uint? crc = sourceEntry.Crc == 0 ? null : (uint)sourceEntry.Crc;
-                    result.Add(new(name, itemLength, compressedLength, crc, 0, false, () => File.OpenRead(staged)));
+                    result.Add(new(name, itemLength, compressedLength, crc, 0, false, () => File.OpenRead(staged), sourceEntry.LastModifiedTime));
                 }
                 if (sourceEntry.Crc != 0)
                 {
@@ -163,7 +163,6 @@ public sealed partial class ArchiveService
                         output.Write(buffer, 0, read);
                         itemLength += read;
                         expanded += read;
-                        expanded += read;
                     }
                     if (entry.Size >= 0 && entry.Size != itemLength)
                         throw new InvalidDataException("압축 항목의 실제 해제 크기가 다릅니다.");
@@ -175,7 +174,7 @@ public sealed partial class ArchiveService
                     using var stagedData = File.OpenRead(staged);
                     CopyAndVerify(stagedData, Stream.Null, itemLength, crc, name, token);
                 }
-                result.Add(new(name, itemLength, compressedLength, crc, 0, false, () => File.OpenRead(staged)));
+                result.Add(new(name, itemLength, compressedLength, crc, 0, false, () => File.OpenRead(staged), entry.LastModifiedTime));
             }
             if (result.Count == 0) throw new InvalidDataException("압축 파일에 해제할 항목이 없습니다.");
             if ((double)expanded / Math.Max(1, compressedLength) > limits.MaxCompressionRatio)
@@ -282,7 +281,7 @@ public sealed partial class ArchiveService
                     using var stagedData = File.OpenRead(staged);
                     CopyAndVerify(stagedData, Stream.Null, itemLength, crc, name, token);
                 }
-                result.Add(new(name, itemLength, compressedLength, crc, 0, false, () => File.OpenRead(staged)));
+                result.Add(new(name, itemLength, compressedLength, crc, 0, false, () => File.OpenRead(staged), entry.LastModifiedTime));
             }
             if (result.Count == 0) throw new InvalidDataException("압축 파일에 해제할 항목이 없습니다.");
             if ((double)expanded / Math.Max(1, compressedLength) > limits.MaxCompressionRatio)

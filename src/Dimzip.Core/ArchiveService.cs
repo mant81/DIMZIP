@@ -287,7 +287,7 @@ public sealed partial class ArchiveService
         Rewrite(archive, archive, [], paths.ToArray(), cancellationToken);
     }, cancellationToken);
 
-    private sealed record ExtractEntry(string FullName, long Length, long CompressedLength, uint? Crc32, int ExternalAttributes, bool IsDirectory, Func<Stream> Open);
+    private sealed record ExtractEntry(string FullName, long Length, long CompressedLength, uint? Crc32, int ExternalAttributes, bool IsDirectory, Func<Stream> Open, DateTime? Modified = null);
     public Task ExtractAsync(string archive, string destination, IEnumerable<string>? selectedPaths = null, bool overwrite = false, CancellationToken cancellationToken = default)
         => ExtractAsync(archive, destination, selectedPaths, overwrite, newDirectory: false, cancellationToken);
 
@@ -326,7 +326,7 @@ public sealed partial class ArchiveService
                 if (e.IsEncrypted) throw new NotSupportedException("암호화된 7Z 해제는 아직 지원하지 않습니다.");
                 if (e.Size > 0 && e.Crc == 0) throw new NotSupportedException("7Z 항목의 CRC 제공 여부를 확인할 수 없어 안전하게 해제할 수 없습니다.");
                 return e.OpenEntryStream();
-            })).ToArray(), destination, selectedPaths, overwrite, newDirectory, cancellationToken);
+            }, e.LastModifiedTime)).ToArray(), destination, selectedPaths, overwrite, newDirectory, cancellationToken);
             return;
         }
         RequireReadableArchive(archive);
@@ -338,7 +338,25 @@ public sealed partial class ArchiveService
     {
         ValidateMetadata(zip.Entries);
         ValidateLayout(zip.Entries);
-        ExtractVerifiedEntries(zip.Entries.Select(e => new ExtractEntry(e.FullName, e.Length, e.CompressedLength, e.Crc32, e.ExternalAttributes, IsDirectory(e), e.Open)).ToArray(), destination, selectedPaths, overwrite, newDirectory, cancellationToken);
+        ExtractVerifiedEntries(zip.Entries.Select(e => new ExtractEntry(e.FullName, e.Length, e.CompressedLength, e.Crc32, e.ExternalAttributes, IsDirectory(e), () =>
+        {
+            RejectEncrypted(e);
+            return e.Open();
+        }, e.LastWriteTime.LocalDateTime)).ToArray(), destination, selectedPaths, overwrite, newDirectory, cancellationToken);
+    }
+
+    private static void RejectEncrypted(ZipArchiveEntry entry)
+    {
+        if (entry.IsEncrypted) throw new NotSupportedException($"암호화된 ZIP 항목은 아직 지원하지 않습니다: {entry.FullName}");
+    }
+
+    // Runs after the staged bytes are verified. A date that cannot be stored must not fail the extraction.
+    private static void RestoreModifiedTime(string file, DateTime? modified)
+    {
+        // Formats report a missing time as year 1 or the Unix epoch.
+        if (modified is not { } time || time.Year is <= 1970 or > 9998) return;
+        try { File.SetLastWriteTimeUtc(file, time.ToUniversalTime()); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentOutOfRangeException) { }
     }
 
     private void ExtractVerifiedEntries(IReadOnlyCollection<ExtractEntry> allEntries, string destination, IEnumerable<string>? selectedPaths, bool overwrite, bool newDirectory, CancellationToken cancellationToken)
@@ -386,9 +404,10 @@ public sealed partial class ArchiveService
                     expected = CopyAndVerify(source, target, entry, cancellationToken);
                     target.Flush(flushToDisk: true);
                 }
-                using var saved = File.OpenRead(staged);
-                if (!FrameworkCrypto.FixedTimeEquals(expected, HashStream(saved, cancellationToken)))
-                    throw new InvalidDataException($"임시 해제 파일의 저장 검증에 실패했습니다: {entry.FullName}");
+                using (var saved = File.OpenRead(staged))
+                    if (!FrameworkCrypto.FixedTimeEquals(expected, HashStream(saved, cancellationToken)))
+                        throw new InvalidDataException($"임시 해제 파일의 저장 검증에 실패했습니다: {entry.FullName}");
+                RestoreModifiedTime(staged, entry.Modified);
             }
             if (newDirectory)
             {
@@ -552,8 +571,11 @@ public sealed partial class ArchiveService
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         try
         {
-            using (var target = ZipFile.Open(temporary, ZipArchiveMode.Create))
+            // Edits copy existing entries, so only new archives use the maximum-compression writer.
+            using (var target = original == null && compression == (CompressionLevel)3 ? new MaximumZipWriter(temporary) : null)
+            using (var standard = target == null ? new StandardZipWriter(temporary, compression) : null)
             {
+                IZipWriter writerTarget = (IZipWriter?)target ?? standard!;
                 if (original != null)
                 {
                     using var source = new ZipArchive(originalStream!, ZipArchiveMode.Read, leaveOpen: true, entryNameEncoding: ZipFileNameEncoding.Legacy);
@@ -564,7 +586,8 @@ public sealed partial class ArchiveService
                         token.ThrowIfCancellationRequested();
                         if (deleted.Any(d => Matches(entry.FullName, d))) continue;
                         if (!names.Add(entry.FullName.Replace('\\', '/'))) throw new InvalidDataException("중복된 압축 경로는 수정할 수 없습니다.");
-                        var copy = target.CreateEntry(entry.FullName, compression);
+                        RejectEncrypted(entry);
+                        var copy = standard!.Archive.CreateEntry(entry.FullName, compression);
                         copy.LastWriteTime = entry.LastWriteTime;
                         copy.ExternalAttributes = entry.ExternalAttributes;
                         if (!IsDirectory(entry)) { using var reader = entry.Open(); using var writer = copy.Open(); expected.Add(entry.FullName, CopyAndVerify(reader, writer, entry, token)); }
@@ -579,9 +602,9 @@ public sealed partial class ArchiveService
                     {
                         if (output.StartsWith(full.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
                             throw new IOException("압축할 폴더 내부에는 출력 압축 파일을 저장할 수 없습니다. 다른 폴더를 선택해 주세요.");
-                        AddDirectory(target, full, Path.GetFileName(full), names, expected, token, compression, detail);
+                        AddDirectory(writerTarget, full, Path.GetFileName(full), names, expected, token, detail);
                     }
-                    else AddFile(target, full, Path.GetFileName(full), names, expected, token, compression, detail);
+                    else AddFile(writerTarget, full, Path.GetFileName(full), names, expected, token, detail);
                 }
             }
             progress?.Report(ArchiveOperationPhase.Verifying);
@@ -630,28 +653,26 @@ public sealed partial class ArchiveService
         }
     }
 
-    private static void AddDirectory(ZipArchive zip, string directory, string prefix, HashSet<string> names, Dictionary<string, byte[]> expected, CancellationToken token, CompressionLevel compression, CreationProgressReporter? detail)
+    private static void AddDirectory(IZipWriter zip, string directory, string prefix, HashSet<string> names, Dictionary<string, byte[]> expected, CancellationToken token, CreationProgressReporter? detail)
     {
         RejectLinks(directory);
         token.ThrowIfCancellationRequested();
         if (!names.Add(prefix + "/")) throw new IOException($"같은 이름의 항목이 있습니다: {prefix}");
-        zip.CreateEntry(prefix + "/");
+        zip.AddDirectory(prefix + "/");
         detail?.StartItem(prefix + "/", null); detail?.FinishItem();
-        foreach (var file in Directory.EnumerateFiles(directory)) AddFile(zip, file, prefix + "/" + Path.GetFileName(file), names, expected, token, compression, detail);
-        foreach (var child in Directory.EnumerateDirectories(directory)) AddDirectory(zip, child, prefix + "/" + Path.GetFileName(child), names, expected, token, compression, detail);
+        foreach (var file in Directory.EnumerateFiles(directory)) AddFile(zip, file, prefix + "/" + Path.GetFileName(file), names, expected, token, detail);
+        foreach (var child in Directory.EnumerateDirectories(directory)) AddDirectory(zip, child, prefix + "/" + Path.GetFileName(child), names, expected, token, detail);
     }
 
-    private static void AddFile(ZipArchive zip, string file, string name, HashSet<string> names, Dictionary<string, byte[]> expected, CancellationToken token, CompressionLevel compression, CreationProgressReporter? detail)
+    private static void AddFile(IZipWriter zip, string file, string name, HashSet<string> names, Dictionary<string, byte[]> expected, CancellationToken token, CreationProgressReporter? detail)
     {
         RejectLinks(file);
         if (!File.Exists(file)) throw new FileNotFoundException("추가할 파일을 찾을 수 없습니다.", file);
         if (!names.Add(name)) throw new IOException($"같은 이름의 항목이 있습니다: {name}");
-        var entry = zip.CreateEntry(name, compression == (CompressionLevel)3 ? CompressionLevel.Optimal : compression);
         var modified = File.GetLastWriteTime(file);
-        if (modified.Year is >= 1980 and <= 2107) entry.LastWriteTime = modified;
         using var source = File.OpenRead(file);
         detail?.StartItem(name, source.Length);
-        using var target = entry.Open();
+        using var target = zip.OpenFile(name, modified.Year is >= 1980 and <= 2107 ? modified : null, source.Length);
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var buffer = new byte[81920];
         int read;

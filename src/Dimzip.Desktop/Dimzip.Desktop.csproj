@@ -1,32 +1,46 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="..\..\build\Dimzip.props" />
   <PropertyGroup>
+    <ProjectGuid>{81BE5D94-6D9A-44D5-A6FF-2463B6FFDCB9}</ProjectGuid>
     <OutputType>WinExe</OutputType>
     <AssemblyName>Dimzip</AssemblyName>
     <RootNamespace>Dimzip.Desktop</RootNamespace>
-    <TargetFramework>net481</TargetFramework>
-    <LangVersion>latest</LangVersion>
     <PlatformTarget>x64</PlatformTarget>
-    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
     <UseWPF>true</UseWPF>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\Dimzip.ico</ApplicationIcon>
     <Product>DIMZIP</Product>
     <Description>DIMZIP Windows archive manager</Description>
     <Company>AAStudio.kr</Company>
     <Copyright>Copyright © 2026 AAStudio.kr</Copyright>
-    <Version>0.1.46</Version>
-    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <Version>0.1.47</Version>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="**\*.cs" Exclude="bin\**;obj\**" />
+    <ApplicationDefinition Include="App.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </ApplicationDefinition>
+    <Page Include="**\*.xaml" Exclude="App.xaml;bin\**;obj\**">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <None Include="app.manifest" />
     <Reference Include="System.Security" />
-    <PackageReference Include="PolySharp" Version="1.15.0" PrivateAssets="all" />
-    <ProjectReference Include="..\Dimzip.Core\Dimzip.Core.csproj" />
     <Resource Include="Assets\Dimzip.ico" />
-    <EmbeddedResource Include="..\..\installer\icons\*.ico" LogicalName="ArchiveIcons.%(Filename)%(Extension)" />
     <Resource Include="Assets\MainMark.png" />
-    <EmbeddedResource Include="..\..\docs\10_test\DIMZIP_PERFORMANCE_RESULTS.md" LogicalName="DIMZIP_PERFORMANCE_RESULTS.md" />
-    <None Update="SharpCompress-LICENSE.txt;BouncyCastle-LICENSE.txt;SharpZipLib-LICENSE.txt;DotNet-LICENSE.txt;DotNet-ThirdPartyNotices.txt;WPF-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <EmbeddedResource Include="..\..\installer\icons\*.ico">
+      <LogicalName>ArchiveIcons.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\..\docs\10_test\DIMZIP_PERFORMANCE_RESULTS.md">
+      <LogicalName>DIMZIP_PERFORMANCE_RESULTS.md</LogicalName>
+    </EmbeddedResource>
+    <Content Include="SharpCompress-LICENSE.txt;BouncyCastle-LICENSE.txt;SharpZipLib-LICENSE.txt;DotNet-LICENSE.txt;DotNet-ThirdPartyNotices.txt;WPF-LICENSE.txt">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <ProjectReference Include="..\Dimzip.Core\Dimzip.Core.csproj">
+      <Project>{14162722-B1F3-40D7-A143-6F45696E43B6}</Project>
+      <Name>Dimzip.Core</Name>
+    </ProjectReference>
   </ItemGroup>
+  <Import Project="..\..\build\Dimzip.targets" />
 </Project>

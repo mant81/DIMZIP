@@ -6,6 +6,10 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# Started from PowerShell 7, Windows PowerShell inherits module paths that hide Get-FileHash.
+if ($PSVersionTable.PSEdition -eq 'Desktop') {
+    $env:PSModulePath = [Environment]::GetEnvironmentVariable('PSModulePath', 'Machine')
+}
 Set-StrictMode -Version Latest
 
 function Resolve-InnoCompiler {
@@ -44,7 +48,7 @@ try {
     $compilerPath = Resolve-InnoCompiler -RequestedPath $Compiler
     $projectFile = Join-Path $PSScriptRoot 'src\Dimzip.Desktop\Dimzip.Desktop.csproj'
     [xml]$project = Get-Content -LiteralPath $projectFile -Raw
-    $versionNodes = @($project.SelectNodes('/Project/PropertyGroup/Version'))
+    $versionNodes = @($project.SelectNodes("/*[local-name()='Project']/*[local-name()='PropertyGroup']/*[local-name()='Version']"))
     if ($versionNodes.Count -ne 1) {
         throw 'Dimzip.Desktop.csproj must define exactly one Version value.'
     }

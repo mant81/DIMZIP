@@ -12,6 +12,8 @@ internal static class ArchiveIcons
     private const string ArchiveFolderProgId = "ArchiveFolder";
     private const int NoAssociation = unchecked((int)0x80070483);
     public static readonly string[] Formats = ["zip","7z","dimz","rar","tar","tgz","gz","bz2","xz","zst","zstd"];
+    // Remembers what opened each format before DIMZIP took over, so clearing the choice can undo it.
+    private const string PreviousDefaultsKey = @"Software\DIMZIP\PreviousDefaults";
     private static string ProgId(string format) => "DIMZIP.Archive." + format;
     private static string ExtensionKey(string format) => $@"Software\Classes\.{format}";
     private static string IconKey(string format) => $@"Software\Classes\{ProgId(format)}\DefaultIcon";
@@ -82,6 +84,7 @@ internal static class ArchiveIcons
                 }
                 else
                 {
+                    RestorePreviousDefault(format);
                     RemoveOwnedFallback(format);
                     if (IsSelected(format))
                     {
@@ -91,11 +94,73 @@ internal static class ArchiveIcons
                 }
             }
         }
-        finally
+        finally { NotifyShell(); }
+    }
+
+    // Call only after the user confirmed these formats. Returns the formats Windows did not accept.
+    public static string[] SetDefaults(IEnumerable<string> formats)
+    {
+        if (!Installed) throw new InvalidOperationException("설치된 딤집에서 다시 시도해 주세요.");
+        var failed = new List<string>();
+        try
         {
-            const uint SHCNE_ASSOCCHANGED = 0x08000000;
-            SHChangeNotify(SHCNE_ASSOCCHANGED, 0, IntPtr.Zero, IntPtr.Zero);
+            foreach (var format in formats)
+            {
+                if (IsDefault(format)) continue;
+                var extension = "." + format;
+                var previous = UserDefaultApp.Current(extension);
+                if (UserDefaultApp.TrySet(extension, ProgId(format)) && IsDefault(format))
+                {
+                    using var saved = Registry.CurrentUser.CreateSubKey(PreviousDefaultsKey);
+                    saved.SetValue(format, previous ?? "", RegistryValueKind.String);
+                    continue;
+                }
+                // Leave no half-applied choice behind when the shell does not honor it.
+                if (string.Equals(UserDefaultApp.Current(extension), ProgId(format), StringComparison.OrdinalIgnoreCase))
+                    PutBack(extension, previous);
+                failed.Add(format);
+            }
         }
+        finally { NotifyShell(); }
+        return failed.ToArray();
+    }
+
+    // Runs from the uninstaller so that no format keeps pointing at a removed app.
+    public static void ReleaseDefaults()
+    {
+        foreach (var format in Formats) ReleaseDefault(format);
+        NotifyShell();
+    }
+
+    private static void ReleaseDefault(string format)
+    {
+        RestorePreviousDefault(format);
+        // Covers a choice the user made in Windows Settings, which has no saved predecessor.
+        if (string.Equals(UserDefaultApp.Current("." + format), ProgId(format), StringComparison.OrdinalIgnoreCase))
+            UserDefaultApp.TryClear("." + format);
+    }
+
+    private static void RestorePreviousDefault(string format)
+    {
+        using var saved = Registry.CurrentUser.OpenSubKey(PreviousDefaultsKey, writable: true);
+        if (saved?.GetValue(format) is not string previous) return;
+        // The user may have picked another app since then; that choice wins.
+        if (string.Equals(UserDefaultApp.Current("." + format), ProgId(format), StringComparison.OrdinalIgnoreCase))
+            PutBack("." + format, previous);
+        saved.DeleteValue(format, false);
+    }
+
+    private static void PutBack(string extension, string? previous)
+    {
+        // An app that was removed in the meantime cannot open the file any more.
+        if (previous is null || previous.Length == 0 || IsOrphanedChoice(previous)) UserDefaultApp.TryClear(extension);
+        else UserDefaultApp.TrySet(extension, previous);
+    }
+
+    private static void NotifyShell()
+    {
+        const uint SHCNE_ASSOCCHANGED = 0x08000000;
+        SHChangeNotify(SHCNE_ASSOCCHANGED, 0, IntPtr.Zero, IntPtr.Zero);
     }
 
     private static void RegisterOpenWithAndFallback(string format)

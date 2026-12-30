@@ -10,7 +10,9 @@ Windows용 아카이브 관리 앱. C# · .NET Framework 4.8.1 · WPF · MVVM.
 
 ## 실행
 
-Windows 11 22H2 이상에 기본 제공되는 .NET Framework 4.8.1을 사용합니다. EXE와 MSI는 설치 전에 Framework 버전을 확인하며 .NET 10 런타임을 포함하지 않습니다. 소스 빌드에는 .NET SDK 10.0.403 이상(10.0 계열)이 필요합니다.
+Windows 11 22H2 이상에 기본 제공되는 .NET Framework 4.8.1을 사용합니다. EXE와 MSI는 설치 전에 Framework 버전을 확인하며 .NET 10 런타임을 포함하지 않습니다. 소스 빌드도 Windows에 들어 있는 .NET Framework 4.8.1의 MSBuild로만 하며 .NET SDK, `dotnet` 명령, Visual Studio가 필요하지 않습니다.
+
+Windows 내장 `csc.exe`는 C# 5까지만 지원하므로, .NET Framework에서 실행되는 C# 컴파일러 패키지(`Microsoft.Net.Compilers.Toolset`)를 대신 사용합니다. 첫 빌드 때 [build/packages.xml](build/packages.xml)에 적힌 패키지를 nuget.org에서 `packages/`로 받고 SHA-256을 확인합니다. 이후에는 인터넷 연결이 필요 없습니다.
 
 ASnapdo의 실행 파일/설치 파일 빌드 분리와 `release/app`, `release/setup` 구조를 적용했습니다.
 
@@ -21,7 +23,8 @@ ASnapdo의 실행 파일/설치 파일 빌드 분리와 `release/app`, `release/
 # 기존 앱이 실행 중이면 별도 배포 후보 생성
 .\build-exe.cmd -DistributionDirectory app-candidate
 
-# 설치 파일: 위 검증/빌드를 다시 수행한 뒤 패키징
+# 설치 파일을 만들 때만 Inno Setup 6이 필요합니다. 앱 빌드에는 필요하지 않습니다.
+# 위 검증/빌드를 다시 수행한 뒤 패키징
 powershell -NoProfile -ExecutionPolicy Bypass -File build-installer.ps1 -Compiler 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
 
 # 별도 후보 폴더로 설치 파일 생성
@@ -60,8 +63,9 @@ Release 출력은 `artifacts/Dimzip/`, Debug 출력은 `artifacts/Dimzip-Debug/`
 개발 중 직접 실행:
 
 ```powershell
-dotnet build Dimzip.sln
-dotnet run --project src/Dimzip.Desktop
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/restore.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/msbuild.ps1
+.\src\Dimzip.Desktop\bin\Release\net481\Dimzip.exe
 ```
 
 시작 화면의 `압축 파일 열기` 또는 `새 압축 만들기`로 시작하세요. ZIP 경로를 실행 인수로 전달하거나 화면에 파일을 끌어 놓을 수도 있습니다. 한 창에는 압축 파일 또는 새 압축 작업 하나를 표시합니다.
@@ -81,8 +85,8 @@ dotnet run --project src/Dimzip.Desktop
 ## 검증
 
 ```powershell
-dotnet run --project tests/Dimzip.Core.Tests
-dotnet run --project tests/Dimzip.Desktop.Smoke
+.\tests\Dimzip.Core.Tests\bin\Release\net481\Dimzip.Core.Tests.exe
+.\tests\Dimzip.Desktop.Smoke\bin\Release\net481\Dimzip.Desktop.Smoke.exe
 ```
 
 일괄 검증은 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1`로 실행합니다. UI 검증은 사용자 설정을 변경하지 않고 화면을 렌더링합니다.

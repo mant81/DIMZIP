@@ -501,6 +501,7 @@ try
     count += await IntegrityRegression.Run(root);
     count += await EncryptedDimzRegression.Run(root);
     count += await RecoveryDimzRegression.Run(root);
+    count += await ExtractionRegression.Run(root);
     Console.WriteLine($"All {count} archive safety checks passed.");
 }
 catch (Exception error)

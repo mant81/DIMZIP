@@ -1,9 +1,25 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net481</TargetFramework><LangVersion>latest</LangVersion><PlatformTarget>x64</PlatformTarget><Prefer32Bit>false</Prefer32Bit><UseWPF>true</UseWPF><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
-  <ItemGroup><ProjectReference Include="..\..\src\Dimzip.Desktop\Dimzip.Desktop.csproj"/></ItemGroup>
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="..\..\build\Dimzip.props" />
+  <PropertyGroup>
+    <ProjectGuid>{17717B72-A274-43DF-8567-F63113A0F5EA}</ProjectGuid>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Dimzip.Desktop.Smoke</AssemblyName>
+    <RootNamespace>Dimzip.Desktop.Smoke</RootNamespace>
+    <PlatformTarget>x64</PlatformTarget>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../TestData.cs" />
-    <Reference Include="System.IO.Compression" />
-    <Reference Include="System.IO.Compression.FileSystem" />
+    <Compile Include="**\*.cs" Exclude="bin\**;obj\**" />
+    <Compile Include="..\TestData.cs" />
+    <ProjectReference Include="..\..\src\Dimzip.Core\Dimzip.Core.csproj">
+      <Project>{14162722-B1F3-40D7-A143-6F45696E43B6}</Project>
+      <Name>Dimzip.Core</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\..\src\Dimzip.Desktop\Dimzip.Desktop.csproj">
+      <Project>{81BE5D94-6D9A-44D5-A6FF-2463B6FFDCB9}</Project>
+      <Name>Dimzip.Desktop</Name>
+    </ProjectReference>
   </ItemGroup>
+  <Import Project="..\..\build\Dimzip.targets" />
 </Project>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shared settings: .NET Framework 4.8.1, built by the MSBuild.exe that ships with Windows. -->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <Platform>x64</Platform>
+    <PlatformTarget Condition="'$(PlatformTarget)' == ''">AnyCPU</PlatformTarget>
+    <!-- Ignore an environment variable of the same name. -->
+    <Version />
+    <TargetFrameworkIdentifier>.NETFramework</TargetFrameworkIdentifier>
+    <TargetFrameworkVersion>v4.8.1</TargetFrameworkVersion>
+    <DimzipRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\'))</DimzipRoot>
+    <DimzipPackages>$(DimzipRoot)packages\</DimzipPackages>
+    <TargetFrameworkRootPath>$(DimzipPackages)Microsoft.NETFramework.ReferenceAssemblies.net481.1.0.3\build</TargetFrameworkRootPath>
+    <FrameworkPathOverride>$(TargetFrameworkRootPath)\.NETFramework\v4.8.1</FrameworkPathOverride>
+    <!-- The csc.exe in Windows stops at C# 5. This compiler also runs on .NET Framework; it is not an SDK. -->
+    <CscToolPath>$(DimzipPackages)Microsoft.Net.Compilers.Toolset.5.0.0\tasks\net472</CscToolPath>
+    <CscToolExe>csc.exe</CscToolExe>
+    <UseHostCompilerIfAvailable>false</UseHostCompilerIfAvailable>
+    <LangVersion>14</LangVersion>
+    <OutputPath>bin\$(Configuration)\net481\</OutputPath>
+    <BaseIntermediateOutputPath>obj\</BaseIntermediateOutputPath>
+    <IntermediateOutputPath>obj\$(Configuration)\net481\</IntermediateOutputPath>
+    <CompilerResponseFile>$(IntermediateOutputPath)compiler.rsp</CompilerResponseFile>
+    <FileAlignment>512</FileAlignment>
+    <WarningLevel>4</WarningLevel>
+    <NoWarn>1701;1702</NoWarn>
+    <DebugSymbols>true</DebugSymbols>
+    <Prefer32Bit>false</Prefer32Bit>
+    <HighEntropyVA>true</HighEntropyVA>
+    <AutoUnifyAssemblyReferences>true</AutoUnifyAssemblyReferences>
+    <AllowedReferenceRelatedFileExtensions>.pdb</AllowedReferenceRelatedFileExtensions>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <Optimize>true</Optimize>
+    <DebugType>pdbonly</DebugType>
+    <DefineConstants>TRACE;RELEASE;NETFRAMEWORK;NET481</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' != 'Release'">
+    <Optimize>false</Optimize>
+    <DebugType>full</DebugType>
+    <DefineConstants>TRACE;DEBUG;NETFRAMEWORK;NET481</DefineConstants>
+  </PropertyGroup>
+</Project>

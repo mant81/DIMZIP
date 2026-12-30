@@ -1,6 +1,6 @@
 # DIMZIP 오픈소스 구성 요소
 
-기준일은 2026-12-23다. `src`의 프로젝트 참조, `dotnet list src/Dimzip.Desktop/Dimzip.Desktop.csproj package --include-transitive`, 패키지 메타데이터와 net481 빌드를 기준으로 정리했다.
+기준일은 2026-12-30다. `src`의 프로젝트 참조, [packages.xml](../../build/packages.xml)의 고정 패키지 목록, 패키지 메타데이터와 net481 빌드를 기준으로 정리했다.
 
 ## 앱 의존성
 
@@ -8,10 +8,12 @@
 |---|---|---|---|
 | SharpCompress | 0.50.11 | 7Z 생성·읽기, TAR 항목 읽기, DIMZ의 Zstandard 압축·해제 | 패키지 메타데이터에 MIT 명시. [해당 버전 라이선스](https://github.com/adamhathcock/sharpcompress/blob/0.50.11/LICENSE.txt) · [프로젝트](https://github.com/adamhathcock/sharpcompress) |
 | .NET Framework 및 WPF | 4.8.1 | Windows 제공 실행 환경·화면·ZIP 처리 | 앱에 런타임을 동봉하지 않음 |
-| SharpZipLib | 1.4.2 | TAR 생성과 구조 검사 | MIT, SharpZipLib-LICENSE.txt |
+| SharpZipLib | 1.4.2 | TAR 생성과 구조 검사, ZIP·TAR.GZ의 "높게" 압축 | MIT, SharpZipLib-LICENSE.txt |
 | BouncyCastle.Cryptography | 2.6.2 | DIMZ 암호화와 키 형식 호환 | BouncyCastle-LICENSE.txt |
 | System.Text.Json 및 전이 참조 | 프로젝트와 복원 결과 참조 | JSON 직렬화 | .NET 라이브러리 고지 |
 | PolySharp | 1.15.0 | 컴파일 시 호환 코드 생성 | 빌드 전용 |
+| Microsoft.Net.Compilers.Toolset | 5.0.0 | .NET Framework에서 실행되는 C# 컴파일러 | 빌드 전용 |
+| Microsoft.NETFramework.ReferenceAssemblies.net481 | 1.0.3 | .NET Framework 4.8.1 참조 어셈블리 | 빌드 전용 |
 
 ## 배포와 확인 사항
 

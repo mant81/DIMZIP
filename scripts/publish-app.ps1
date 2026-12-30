@@ -31,13 +31,10 @@ function Remove-GeneratedDirectory([string]$Path) {
 foreach ($path in @($stage, $previous, $destination)) { Assert-GeneratedPath $path }
 New-Item -ItemType Directory -Path $stagedApp -Force | Out-Null
 try {
-    $publishArguments = @('publish', (Join-Path $projectRoot 'src/Dimzip.Desktop/Dimzip.Desktop.csproj'), '-c', $Configuration, '-o', $stagedApp)
-    $publishArguments += @('--no-build', '--no-restore', '-f', 'net481')
-    if ($Distribution) { $publishArguments += @('-p:CopyOutputSymbolsToPublishDirectory=false', '-p:AllowedReferenceRelatedFileExtensions=.xml') }
-    dotnet @publishArguments
-    if ($LASTEXITCODE -ne 0) { throw 'Windows publish failed.' }
+    & (Join-Path $PSScriptRoot 'msbuild.ps1') -Project 'src/Dimzip.Desktop/Dimzip.Desktop.csproj' -Configuration $Configuration -Target PublishDimzip `
+        -Property @("PublishDir=$stagedApp", 'BuildProjectReferences=false', "PublishSymbols=$(if ($Distribution) { 'false' } else { 'true' })")
     [xml]$project = Get-Content -LiteralPath (Join-Path $projectRoot 'src/Dimzip.Desktop/Dimzip.Desktop.csproj') -Raw
-    $version = [string]$project.Project.PropertyGroup.Version
+    $version = $project.Project.PropertyGroup.Version.Trim()
     if ($Distribution) {
         & (Join-Path $projectRoot 'src/Dimzip.Explorer/build.cmd') $stagedApp $stage
         $menu = Join-Path $stagedApp 'DimzipMenu.dll'

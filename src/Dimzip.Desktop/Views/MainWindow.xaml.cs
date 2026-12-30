@@ -40,6 +40,7 @@ public partial class MainWindow : Window
     private string? completedRequestedOutput;
     private bool createRunning;
     private string[] completedInputs=[];
+    private bool hideDefaultAppsNotice;
     private ArchiveCompressionLevel completedLevel;
     private long completedSplitSizeBytes;
     private bool restoringDraft;
@@ -138,6 +139,7 @@ public partial class MainWindow : Window
             else if(args is ["--extension-settings"])
                 await Dispatcher.InvokeAsync(ShowSettings);
             else if(args.Length>0) await ProcessArgumentsAsync(args);
+            else await Dispatcher.InvokeAsync(OfferDefaultAppsAtStartup,DispatcherPriority.ApplicationIdle);
         };
     }
 
@@ -1863,6 +1865,7 @@ public partial class MainWindow : Window
         var applied=false;
         IEnumerable<string> SelectedIconFormats() => extractChecks.Where(check=>check.IsChecked==true)
             .Select(check=>((string)check.Tag).Substring(1)).Where(format=>ArchiveIcons.Formats.Contains(format));
+        string[] PendingFormats() => SelectedIconFormats().Where(format=>!ArchiveIcons.IsDefault(format)).ToArray();
         bool UpdateIconHint()
         {
             if(!installed)
@@ -1870,15 +1873,14 @@ public partial class MainWindow : Window
                 hint.Text="Windows 탐색기 아이콘은 설치본에서 기본 앱을 딤집으로 지정한 형식에 적용됩니다.";
                 return false;
             }
-            var pending=SelectedIconFormats().Where(format=>!ArchiveIcons.IsDefault(format))
-                .Select(format=>"."+format.ToUpperInvariant()).ToArray();
+            var pending=PendingFormats();
             hint.Text=applied
-                ? pending.Length>0 ? "Windows 기본 앱 연결이 필요한 형식이 남아 있습니다." : "선택한 연결을 확인했습니다."
-                : "적용을 누르면 연결된 앱이 없는 형식을 딤집에 등록합니다. 기존 기본 앱은 유지됩니다.";
+                ? pending.Length>0 ? "아직 연결되지 않은 형식이 있습니다. 적용을 다시 누르거나 Windows 기본 앱 설정에서 딤집을 선택하세요." : "선택한 연결을 확인했습니다."
+                : "적용을 누르면 선택한 형식을 딤집에 등록합니다. 다른 앱이나 Windows가 처리하던 형식은 확인을 거쳐 딤집으로 바꿉니다.";
             if(pending.Length>0)
-                hint.Text+="\n딤집에 연결되지 않은 형식 · "+string.Join(", ",pending);
+                hint.Text+="\n딤집에 연결되지 않은 형식 · "+FormatList(pending);
             if(defaults is not null)
-                defaults.ToolTip=pending.Length>0 ? $"Windows 설정에서 {pending[0]} 형식부터 딤집을 선택하세요." : null;
+                defaults.ToolTip=pending.Length>0 ? $"Windows 설정에서 .{pending[0].ToUpperInvariant()} 형식부터 딤집을 선택하세요." : null;
             return pending.Length>0;
         }
         settingsWindow.Activated+=(_,_)=>UpdateIconHint();
@@ -1911,6 +1913,9 @@ public partial class MainWindow : Window
             UpdateSplitSizeAvailability();
             SaveSettings();
             applied=true;
+            if(!UpdateIconHint()) { settingsWindow.Close(); return; }
+            // Registration alone does not replace an app or Windows itself; that needs a separate confirmation.
+            OfferDefaultApps(settingsWindow,PendingFormats());
             if(!UpdateIconHint()) settingsWindow.Close();
         };
         DockPanel.SetDock(save,Dock.Right);
@@ -1932,6 +1937,60 @@ public partial class MainWindow : Window
         body.Children.Add(new ScrollViewer { Content=extensions,VerticalScrollBarVisibility=ScrollBarVisibility.Visible });
         tabs.Items.Add(new TabItem { Header="확장자 선택",Content=body });
         settingsWindow.ShowDialog();
+    }
+    private static string FormatList(IEnumerable<string> formats) => string.Join(", ",formats.Select(format=>"."+format.ToUpperInvariant()));
+
+    // Shows the formats that still open with another app. Nothing changes until the user presses Apply.
+    public Window CreateDefaultAppsNotice(Window owner,string[] formats,bool atStartup)
+    {
+        var panel=new StackPanel { Margin=new Thickness(20) };
+        var notice=new Window { Title="확장자 연결",Owner=owner,Content=panel,Width=420,SizeToContent=SizeToContent.Height,ResizeMode=ResizeMode.NoResize,
+            ShowInTaskbar=false,WindowStartupLocation=WindowStartupLocation.CenterOwner,
+            Background=(Brush)FindResource("Surface"),Foreground=(Brush)FindResource("Ink") };
+        panel.Children.Add(new TextBlock { Text="딤집에 연결되지 않은 확장자가 있습니다",FontSize=15,FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap });
+        panel.Children.Add(new TextBlock { Text=FormatList(formats),FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,12,0,12) });
+        panel.Children.Add(new TextBlock { Text="적용을 누르면 이 확장자의 Windows 기본 앱을 딤집으로 바꿉니다. 설정에서 선택을 해제하면 되돌릴 수 있습니다.",
+            Foreground=(Brush)FindResource("Muted"),TextWrapping=TextWrapping.Wrap });
+        var hide=new CheckBox { Content="다시 알리지 않기",Margin=new Thickness(0,14,0,0),Visibility=atStartup?Visibility.Visible:Visibility.Collapsed };
+        panel.Children.Add(hide);
+        var buttons=new StackPanel { Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Margin=new Thickness(0,18,0,0) };
+        var later=new Button { Style=(Style)FindResource("SecondaryButton"),Content="나중에",Width=90,Height=34,IsCancel=true };
+        var apply=new Button { Style=(Style)FindResource("PrimaryButton"),Content="적용",Width=90,Height=34,Margin=new Thickness(8,0,0,0),IsDefault=true };
+        apply.Click+=(_,_)=>notice.DialogResult=true;
+        buttons.Children.Add(later);
+        buttons.Children.Add(apply);
+        panel.Children.Add(buttons);
+        notice.Closed+=(_,_)=> { if(atStartup && hide.IsChecked==true) { hideDefaultAppsNotice=true; SaveSettings(); } };
+        return notice;
+    }
+
+    private void OfferDefaultApps(Window owner,string[] formats,bool atStartup=false)
+    {
+        if(formats.Length==0 || CreateDefaultAppsNotice(owner,formats,atStartup).ShowDialog()!=true) return;
+        string[] failed;
+        try
+        {
+            if(atStartup) ArchiveIcons.Apply(OpenFormats());
+            failed=ArchiveIcons.SetDefaults(formats);
+        }
+        catch(Exception ex) { MessageBox.Show(owner,"확장자 연결 실패: "+ex.Message,"확장자 연결"); return; }
+        if(failed.Length==0)
+        {
+            MessageBox.Show(owner,FormatList(formats)+" 형식을 딤집에 연결했습니다.","확장자 연결",MessageBoxButton.OK,MessageBoxImage.Information);
+            return;
+        }
+        if(MessageBox.Show(owner,"Windows가 아래 형식의 변경을 받아들이지 않았습니다.\n\n"+FormatList(failed)
+            +"\n\nWindows 기본 앱 설정에서 딤집을 직접 선택해 주세요. 설정을 열까요?","확장자 연결",
+            MessageBoxButton.YesNo,MessageBoxImage.Warning)==MessageBoxResult.Yes)
+            OpenWindowsDefaultApps(owner);
+    }
+
+    private string[] OpenFormats() => ArchiveIcons.Formats.Where(format=>extractExtensions.Contains("."+format)).ToArray();
+
+    private void OfferDefaultAppsAtStartup()
+    {
+        if(!persistSettings || hideDefaultAppsNotice || vm.Busy || vm.Active!=null || !ArchiveIcons.Installed) return;
+        OfferDefaultApps(this,OpenFormats().Where(format=>!ArchiveIcons.IsDefault(format)).ToArray(),atStartup:true);
     }
     private static void OpenWindowsDefaultApps(Window owner)
     {
@@ -2046,6 +2105,7 @@ public partial class MainWindow : Window
             recent.AddRange(state.Recent);
             favorites.AddRange(state.Favorites);
             rarExecutablePath=state.RarExecutablePath;
+            hideDefaultAppsNotice=state.HideDefaultAppsNotice;
             rarExecutable=ArchiveService.FindRarExecutable(rarExecutablePath);
             if(state.CreateExtensions is { Length: >0 }) createExtensions=state.CreateExtensions.Intersect(new[]{".zip",".7z",".dimz",".tar",".tar.gz",".rar"},StringComparer.OrdinalIgnoreCase).ToHashSet(StringComparer.OrdinalIgnoreCase);
             if(state.ExtractExtensions is { Length: >0 }) extractExtensions=state.ExtractExtensions.Intersect(new[]{".zip",".apk",".zip.001",".7z",".7z.001",".dimz",".tar",".tar.gz",".tgz",".rar",".gz",".bz2",".xz",".zst",".zstd"},StringComparer.OrdinalIgnoreCase).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -2062,7 +2122,7 @@ public partial class MainWindow : Window
     private void SaveSettings()
     {
         if(!persistSettings) return;
-        try { Directory.CreateDirectory(Path.GetDirectoryName(StatePath)!); var temporary=StatePath+".tmp"; File.WriteAllText(temporary,JsonSerializer.Serialize(new WindowSettings { Width=RestoreBounds.IsEmpty ? Width : RestoreBounds.Width,Height=RestoreBounds.IsEmpty ? Height : RestoreBounds.Height,Left=RestoreBounds.IsEmpty ? Left : RestoreBounds.Left,Top=RestoreBounds.IsEmpty ? Top : RestoreBounds.Top,Maximized=WindowState==WindowState.Maximized,Recent=recent.Take(30).ToArray(),Favorites=favorites.ToArray(),CreateExtensions=createExtensions.OrderBy(x=>x).ToArray(),ExtractExtensions=extractExtensions.OrderBy(x=>x).ToArray(),ExtractExtensionVersion=4,RarExecutablePath=rarExecutablePath })); if(File.Exists(StatePath)) File.Replace(temporary,StatePath,null); else File.Move(temporary,StatePath); }
+        try { Directory.CreateDirectory(Path.GetDirectoryName(StatePath)!); var temporary=StatePath+".tmp"; File.WriteAllText(temporary,JsonSerializer.Serialize(new WindowSettings { Width=RestoreBounds.IsEmpty ? Width : RestoreBounds.Width,Height=RestoreBounds.IsEmpty ? Height : RestoreBounds.Height,Left=RestoreBounds.IsEmpty ? Left : RestoreBounds.Left,Top=RestoreBounds.IsEmpty ? Top : RestoreBounds.Top,Maximized=WindowState==WindowState.Maximized,Recent=recent.Take(30).ToArray(),Favorites=favorites.ToArray(),CreateExtensions=createExtensions.OrderBy(x=>x).ToArray(),ExtractExtensions=extractExtensions.OrderBy(x=>x).ToArray(),ExtractExtensionVersion=4,RarExecutablePath=rarExecutablePath,HideDefaultAppsNotice=hideDefaultAppsNotice })); if(File.Exists(StatePath)) File.Replace(temporary,StatePath,null); else File.Move(temporary,StatePath); }
         catch(Exception ex) { vm.Log("설정 저장 실패: "+ex.Message); }
     }
     private bool closeAfterOpening;
@@ -2092,5 +2152,5 @@ public partial class MainWindow : Window
         else if(e.Key==Key.F5 && !vm.Busy && vm.Active is { IsCreateDraft:false } tab) _=RefreshExtractArchiveAsync(tab);
     }
     private void File_KeyDown(object sender,KeyEventArgs e) { if(e.Key==Key.Enter) { OpenEntry(); e.Handled=true; } else if(e.Key==Key.Delete) { Delete_Click(sender,e); e.Handled=true; } }
-    private sealed class WindowSettings { public double Width { get; set; }=1320; public double Height { get; set; }=800; public double? Left { get; set; } public double? Top { get; set; } public bool Maximized { get; set; } public string[] Recent { get; set; }=[]; public string[] Favorites { get; set; }=[]; public string[]? CreateExtensions { get; set; } public string[]? ExtractExtensions { get; set; } public int ExtractExtensionVersion { get; set; } public string? RarExecutablePath { get; set; } }
+    private sealed class WindowSettings { public double Width { get; set; }=1320; public double Height { get; set; }=800; public double? Left { get; set; } public double? Top { get; set; } public bool Maximized { get; set; } public string[] Recent { get; set; }=[]; public string[] Favorites { get; set; }=[]; public string[]? CreateExtensions { get; set; } public string[]? ExtractExtensions { get; set; } public int ExtractExtensionVersion { get; set; } public string? RarExecutablePath { get; set; } public bool HideDefaultAppsNotice { get; set; } }
 }

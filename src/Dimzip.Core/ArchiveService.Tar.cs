@@ -59,7 +59,7 @@ public sealed partial class ArchiveService
             using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
                 detail?.Begin(ArchiveOperationPhase.Compressing, files.Count);
-                using (var gzip = IsGzipTar(output) ? new GZipStream(stream, compression == (CompressionLevel)3 ? CompressionLevel.Optimal : compression, leaveOpen: true) : null)
+                using (var gzip = IsGzipTar(output) ? CreateGzip(stream, compression) : null)
                 // Write exactly two end blocks without record padding.
                 using (var writer = new LegacyTar.TarOutputStream((Stream?)gzip ?? stream, 1, System.Text.Encoding.UTF8) { IsStreamOwner = false })
                 {
@@ -118,7 +118,10 @@ public sealed partial class ArchiveService
         {
             if (entry.LinkTarget != null) throw new InvalidDataException("링크 TAR 항목은 안전하게 처리할 수 없습니다.");
             var name = SevenZipName(entry);
-            entries.Add(new(name, entry.Size, compressedLength, null, 0, entry.IsDirectory, entry.OpenEntryStream));
+            // "tar -C folder ." stores names as ./file and the folder itself as "./".
+            while (name.StartsWith("./", StringComparison.Ordinal)) name = name.Substring(2);
+            if (name.Length == 0 && entry.IsDirectory) continue;
+            entries.Add(new(name, entry.Size, compressedLength, null, 0, entry.IsDirectory, entry.OpenEntryStream, entry.LastModifiedTime));
             if (entries.Count > limits.MaxEntries) throw new InvalidDataException("압축 항목 수가 작업 한도를 초과합니다.");
         }
         return entries.ToArray();

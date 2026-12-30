@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pinned build inputs. scripts/restore.ps1 rejects a package whose SHA-256 differs. -->
+<packages>
+  <package id="Microsoft.Net.Compilers.Toolset" version="5.0.0" folder="tasks/net472"
+           sha256="e3f0207e7a8caf2cf79ad8f276eb20b2b880b3a7bb0e8ad27b4d3183d0a81627" />
+  <package id="Microsoft.NETFramework.ReferenceAssemblies.net481" version="1.0.3" folder="build/.NETFramework/v4.8.1"
+           sha256="917848bb273021e5ad42d5cd38cf5e637c52d90760ba43d1b2192ebf7bd6cf44" />
+  <package id="PolySharp" version="1.15.0" folder="analyzers/dotnet/cs"
+           sha256="9c7fd43995b85fddc55042da0ed78cbc4116a1f5f8be28b87b9f633aac7d2538" />
+  <package id="SharpCompress" version="0.50.11" folder="lib/net48"
+           sha256="68841dead09a53ce93103b9dc843c53b5993fc1a389c26370e1013f808520dc1" />
+  <package id="SharpZipLib" version="1.4.2" folder="lib/netstandard2.0"
+           sha256="fe0895aa2930a2b1b65caa9f37db8bca35125ebdf9cc1b99d855f6afc5ff5946" />
+  <package id="BouncyCastle.Cryptography" version="2.6.2" folder="lib/net461"
+           sha256="623936fb1fd171579c706390390711282898cf2c759a5167852e5ab82208f8cb" />
+  <package id="System.Text.Json" version="10.0.16" folder="lib/net462"
+           sha256="017dfc648fb2acd4d3d0e9e650a43725fdbedf2cd3cef9ce07da4246a9eee5ed" />
+  <package id="Microsoft.Bcl.AsyncInterfaces" version="10.0.16" folder="lib/net462"
+           sha256="bde6e975da89d97dbaa3d049219b63c2f64c5625ab91fb20f3dfaf9bcff75ff8" />
+  <package id="System.Buffers" version="4.6.1" folder="lib/net462"
+           sha256="b00451e91d016fbec091ad1e361f3a7015e1d91d4047f7e48a74455b2a673d79" />
+  <package id="System.IO.Pipelines" version="10.0.16" folder="lib/net462"
+           sha256="8dde2b09afda3d8f30f1dd5057109e9137f2cf575639d9c968ee3391a78237b3" />
+  <package id="System.Memory" version="4.6.3" folder="lib/net462"
+           sha256="26078aeb758c9ae985e8bf851f973026061da6a5eb4837204d0c2d2204c72955" />
+  <package id="System.Numerics.Vectors" version="4.6.1" folder="lib/net462"
+           sha256="2bc500a86dcb02f2032d6d877f9e2d6e9e4a79080e57239b4198679d4031f2c7" />
+  <package id="System.Runtime.CompilerServices.Unsafe" version="6.1.2" folder="lib/net462"
+           sha256="5f6a7f53af3465f92beb6da873ebe0e496206c313313b98badee4355a6b25937" />
+  <package id="System.Text.Encoding.CodePages" version="8.0.0" folder="lib/net462"
+           sha256="7e308b41cd4f456d08c7921995d8345cabfe2750ea3d27eef698ccc8d069edd1" />
+  <package id="System.Text.Encodings.Web" version="10.0.16" folder="lib/net462"
+           sha256="fe42ab593dd56a97ccca21b9d9cf7d372387ffcab1eb790222d83ca95f62a553" />
+  <package id="System.Threading.Tasks.Extensions" version="4.6.3" folder="lib/net462"
+           sha256="1abc92c7517a021ead7e79d0b7f3c70be75bce0fac7cfe3b38e157d32245ff1a" />
+  <package id="System.ValueTuple" version="4.6.2" folder="lib/net47"
+           sha256="76fd0e366a2b90655fd15d557b0b79504197748358cb578fe3193f6d97bdd9aa" />
+</packages>

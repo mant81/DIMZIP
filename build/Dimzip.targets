@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Version Condition="'$(Version)' == ''">1.0.0</Version>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(OutputType)' != 'Library'">
+    <AppConfig>$(MSBuildThisFileDirectory)App.config</AppConfig>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <Reference Include="System.Numerics" />
+    <Reference Include="System.Xml" />
+    <Reference Include="System.Xml.Linq" />
+    <!-- netstandard and System.Runtime facades are part of the framework, so they are never copied. -->
+    <Reference Include="$(FrameworkPathOverride)\Facades\*.dll"
+               Exclude="$(FrameworkPathOverride)\Facades\System.ValueTuple.dll">
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="$(DimzipPackages)SharpCompress.0.50.11\lib\net48\*.dll;
+                        $(DimzipPackages)SharpZipLib.1.4.2\lib\netstandard2.0\*.dll;
+                        $(DimzipPackages)BouncyCastle.Cryptography.2.6.2\lib\net461\*.dll;
+                        $(DimzipPackages)System.Text.Json.10.0.16\lib\net462\*.dll;
+                        $(DimzipPackages)Microsoft.Bcl.AsyncInterfaces.10.0.16\lib\net462\*.dll;
+                        $(DimzipPackages)System.Buffers.4.6.1\lib\net462\*.dll;
+                        $(DimzipPackages)System.IO.Pipelines.10.0.16\lib\net462\*.dll;
+                        $(DimzipPackages)System.Memory.4.6.3\lib\net462\*.dll;
+                        $(DimzipPackages)System.Numerics.Vectors.4.6.1\lib\net462\*.dll;
+                        $(DimzipPackages)System.Runtime.CompilerServices.Unsafe.6.1.2\lib\net462\*.dll;
+                        $(DimzipPackages)System.Text.Encoding.CodePages.8.0.0\lib\net462\*.dll;
+                        $(DimzipPackages)System.Text.Encodings.Web.10.0.16\lib\net462\*.dll;
+                        $(DimzipPackages)System.Threading.Tasks.Extensions.4.6.3\lib\net462\*.dll;
+                        $(DimzipPackages)System.ValueTuple.4.6.2\lib\net47\*.dll">
+      <SpecificVersion>True</SpecificVersion>
+      <Private>True</Private>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseWPF)' == 'true'">
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="System.Xaml" />
+    <Reference Include="UIAutomationProvider" />
+    <Reference Include="UIAutomationTypes" />
+    <Reference Include="WindowsBase" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+
+  <Target Name="CheckDimzipPackages" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('$(CscToolPath)\csc.exe') Or !Exists('$(FrameworkPathOverride)\mscorlib.dll')"
+           Text="Build packages are missing. Run scripts\restore.ps1 or build.cmd first." />
+  </Target>
+
+  <!-- MSBuild 4.8 has no properties for nullable, global usings, analyzers or assembly metadata. -->
+  <Target Name="WriteDimzipCompilerInputs" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <DimzipGenerated>$(IntermediateOutputPath)Dimzip.Generated.cs</DimzipGenerated>
+    </PropertyGroup>
+    <ItemGroup>
+      <DimzipCompilerOption Include="/nullable:enable" />
+      <DimzipCompilerOption Include="/deterministic+" />
+      <DimzipCompilerOption Include="/analyzer:&quot;$(DimzipPackages)PolySharp.1.15.0\analyzers\dotnet\cs\PolySharp.SourceGenerators.dll&quot;" />
+      <DimzipLine Include="global using System%3B" />
+      <DimzipLine Include="global using System.Collections.Generic%3B" />
+      <DimzipLine Include="global using System.IO%3B" />
+      <DimzipLine Include="global using System.Linq%3B" />
+      <DimzipLine Include="global using System.Net.Http%3B" />
+      <DimzipLine Include="global using System.Threading%3B" />
+      <DimzipLine Include="global using System.Threading.Tasks%3B" />
+      <DimzipLine Include="[assembly: System.Reflection.AssemblyTitle(&quot;$(AssemblyName)&quot;)]" />
+      <DimzipLine Include="[assembly: System.Reflection.AssemblyVersion(&quot;$(Version).0&quot;)]" />
+      <DimzipLine Include="[assembly: System.Reflection.AssemblyFileVersion(&quot;$(Version).0&quot;)]" />
+      <DimzipLine Include="[assembly: System.Reflection.AssemblyInformationalVersion(&quot;$(Version)&quot;)]" />
+      <DimzipLine Condition="'$(Product)' != ''" Include="[assembly: System.Reflection.AssemblyProduct(&quot;$(Product)&quot;)]" />
+      <DimzipLine Condition="'$(Description)' != ''" Include="[assembly: System.Reflection.AssemblyDescription(&quot;$(Description)&quot;)]" />
+      <DimzipLine Condition="'$(Company)' != ''" Include="[assembly: System.Reflection.AssemblyCompany(&quot;$(Company)&quot;)]" />
+      <DimzipLine Condition="'$(Copyright)' != ''" Include="[assembly: System.Reflection.AssemblyCopyright(&quot;$(Copyright)&quot;)]" />
+    </ItemGroup>
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <WriteLinesToFile File="$(CompilerResponseFile)" Lines="@(DimzipCompilerOption)" Overwrite="true" Encoding="UTF-8" />
+    <WriteLinesToFile File="$(DimzipGenerated)" Lines="@(DimzipLine)" Overwrite="true" Encoding="UTF-8" />
+    <ItemGroup>
+      <Compile Include="$(DimzipGenerated)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Copies exactly what the app needs; leftovers in bin are never published. -->
+  <Target Name="PublishDimzip" DependsOnTargets="ResolveReferences;PrepareForBuild">
+    <Error Condition="'$(PublishDir)' == ''" Text="PublishDir is required." />
+    <ItemGroup>
+      <DimzipPublish Include="$(OutDir)$(TargetFileName);$(OutDir)$(TargetFileName).config" />
+      <DimzipPublish Include="@(ReferenceCopyLocalPaths)" Condition="'%(Extension)' == '.dll'" />
+      <DimzipPublish Include="@(Content)" Condition="'%(Content.CopyToOutputDirectory)' != ''" />
+      <DimzipPublish Include="$(OutDir)Dimzip.pdb;$(OutDir)Dimzip.Core.pdb" Condition="'$(PublishSymbols)' == 'true'" />
+    </ItemGroup>
+    <Copy SourceFiles="@(DimzipPublish)" DestinationFolder="$(PublishDir)" />
+  </Target>
+</Project>

@@ -1014,6 +1014,20 @@ internal static class Program
             }));
             settings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Check(iconCount==11,"Settings loads all eleven archive icon previews without opening Windows Settings");
+            var hash=(string)typeof(MainWindow).Assembly.GetType("Dimzip.Desktop.Services.UserChoiceHash")!.GetMethod("Compute")!
+                .Invoke(null,[".7z","S-1-5-21-1111111111-2222222222-3333333333-1001","DIMZIP.Archive.7z",133780000200000000L])!;
+            Check(hash=="+YAEof4g1S4=","Default-app hash keeps the value format verified against Windows records");
+            var notice=window.CreateDefaultAppsNotice(window,["7z","tar","rar"],atStartup:true);
+            notice.ShowActivated=false;
+            notice.Show();
+            Pump();
+            var noticePanel=(StackPanel)notice.Content;
+            Check(noticePanel.Children.OfType<TextBlock>().Any(x=>x.Text==".7Z, .TAR, .RAR")
+                && noticePanel.Children.OfType<CheckBox>().Single() is { IsVisible:true,IsChecked:false }
+                && noticePanel.Children.OfType<StackPanel>().Single().Children.OfType<Button>().Select(x=>x.Content).SequenceEqual(["나중에","적용"]),
+                "Unlinked formats are listed with Later and Apply before anything changes");
+            Render(notice,Path.Combine(Path.GetDirectoryName(output)!,"default-apps-notice.png"));
+            notice.Close();
             var installedStart=new MainWindow(false,startupArgs:["--extension-settings"]) { ShowActivated=false };
             var iconsSelected=false;
             installedStart.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(()=>
