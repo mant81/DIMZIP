@@ -107,3 +107,5 @@
 - [기능 점검: 링크 오류, 진행 창, 작업 로그, 화면 스타일](00_project/working_history/2026-12-30-feature-check.md)
 
 [간결한 UI 개선 결과](00_project/working_history/simple-ui.md)
+
+- [설치 폴더 표기 통일](00_project/working_history/2026-12-30-install-folder-case.md)

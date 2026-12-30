@@ -33,6 +33,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Test-Package.ps1 -Ap
 
 일반 앱 게시물은 `release/app`에 있고, Inno Setup의 기본 입력은 `release/app-installer`이다. 설치 빌드는 `release/setup/dimzip_inst_x64_<버전>.exe`와 같은 이름의 `.sha256` 파일을 생성한다. 설치 파일의 ProductVersion이 프로젝트 버전과 일치해야 성공한다. SHA-256은 생성 시점 파일 무결성 확인용이며 게시자 서명을 대신하지 않는다.
 
-EXE와 MSI의 기본 설치 대상은 64비트 Program Files의 `DimZip`이며 관리자 권한이 필요하다. EXE는 시작 메뉴 바로가기와 선택적으로 바탕 화면 바로가기, 보내기 메뉴를 제공한다. 빌드 스크립트는 설치 파일을 생성한다.
+EXE와 MSI의 기본 설치 대상은 64비트 Program Files의 `DIMZip`이며 관리자 권한이 필요하다. EXE는 시작 메뉴 바로가기와 선택적으로 바탕 화면 바로가기, 보내기 메뉴를 제공한다. 빌드 스크립트는 설치 파일을 생성한다.
 
 PRD v2 대응 설치 정의에는 기본 해제된 sendto 작업이 추가되어 있습니다. 사용자가 선택하면 현재 사용자 보내기 폴더에 --create 인자를 가진 DIMZIP 바로가기를 만듭니다. 설치나 파일 연결 변경은 개발 작업에서 실행하지 않습니다. 보내기 폴더 상수는 [Inno Setup 공식 문서](https://jrsoftware.org/inno-setup/documentation/topic_consts.htm)의 usersendto 정의를 따릅니다. Windows 11 새 메뉴 셸 확장 지원과 구분합니다.

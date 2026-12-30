@@ -58,7 +58,7 @@ try {
     <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="더 최신 버전의 딤집이 이미 설치되어 있습니다." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
     <StandardDirectory Id="ProgramFiles64Folder">
-      <Directory Id="INSTALLFOLDER" Name="DimZip" />
+      <Directory Id="INSTALLFOLDER" Name="DIMZip" />
     </StandardDirectory>
     <StandardDirectory Id="ProgramMenuFolder">
       <Directory Id="DimzipStartMenuFolder" Name="딤집" />

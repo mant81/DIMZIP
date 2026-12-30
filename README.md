@@ -31,7 +31,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File build-installer.ps1 -Compile
 powershell -NoProfile -ExecutionPolicy Bypass -File build-installer.ps1 -Compiler 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' -DistributionDirectory app-candidate
 ```
 
-배포 실행 파일은 `release/app/Dimzip.exe`, 후보 빌드는 `release/app-candidate/Dimzip.exe`, 설치 파일은 `release/setup/dimzip_inst_x64_<버전>.exe`입니다. 직접 배포할 때는 설정 파일과 DLL을 포함한 앱 폴더 전체를 보관하세요. EXE와 MSI 설치 파일은 Windows 시스템의 64비트 Program Files 폴더 아래 `DimZip`에 설치하며 관리자 권한이 필요합니다. 기본 Windows 구성의 설치 경로는 `C:\Program Files\DimZip`입니다.
+배포 실행 파일은 `release/app/Dimzip.exe`, 후보 빌드는 `release/app-candidate/Dimzip.exe`, 설치 파일은 `release/setup/dimzip_inst_x64_<버전>.exe`입니다. 직접 배포할 때는 설정 파일과 DLL을 포함한 앱 폴더 전체를 보관하세요. EXE와 MSI 설치 파일은 Windows 시스템의 64비트 Program Files 폴더 아래 `DIMZip`에 설치하며 관리자 권한이 필요합니다. 기본 Windows 구성의 설치 경로는 `C:\Program Files\DIMZip`입니다.
 
 EXE 설치 마법사에서 한국어 또는 영어를 선택하면 MIT 라이선스 동의 화면, 설치 옵션, 시작 메뉴와 보내기 바로가기에 해당 언어가 적용됩니다. 앱 화면은 한국어로 유지됩니다.
 
