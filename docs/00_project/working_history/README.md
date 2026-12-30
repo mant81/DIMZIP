@@ -1,4 +1,4 @@
-# DIMZIP 개발 문서
+# DIMZip 개발 문서
 
 상위 [문서 목차](../../README.md)에서 화면 명세와 참고 이미지를 확인한다.
 
@@ -10,7 +10,7 @@
 | 무결성 우선·실패 복구·최신 검증 | [2026-11-13 무결성 강화](../../10_test/working_history/2026-11-13-integrity.md) |
 | 샘플 제거·현재 화면·실제 ZIP 검증 | [2026-11-13 실제 동작 결과](../../10_test/working_history/2026-11-13-real-startup.md) |
 | 런타임 포함 실행 파일·설치 빌드 | [2026-11-15 ASnapdo 참조 빌드 기반](../../06_iac/working_history/2026-11-15-build-foundation.md) |
-| DIMZ v1 컨테이너 | [DIMZ 형식 명세](../../04_data/DIMZ_FORMAT_V1.md) | DIMZIP 전용 헤더·ZIP payload·SHA-256 및 지원 범위 |
+| DIMZ v1 컨테이너 | [DIMZ 형식 명세](../../04_data/DIMZ_FORMAT_V1.md) | DIMZip 전용 헤더·ZIP payload·SHA-256 및 지원 범위 |
 | ZIP 한글 파일명 표시 수정 | [2026-11-19 결과](2026-11-19-korean-zip-names.md) | UTF-8 플래그가 없는 ZIP 이름의 CP949 해석 및 빌드 결과 |
 | EXE 아이콘 | [2026-11-19 결과](2026-11-19-executable-icon.md) | 멀티사이즈 ICO 내장 및 메인 창 아이콘 적용 |
 | 새 압축 화면 정리 | [2026-11-19 결과](2026-11-19-create-screen-cleanup.md) | 첨부 기준 여백·빈 상태·설정 카드·실행 영역 정돈 |
@@ -51,7 +51,7 @@
 - [압축 해제 결과 정보와 압축 완료 창 원복](2026-11-25-result-capacity.md)
 - [ZIP·7Z·RAR 분할 압축과 해제](2026-11-27-split-archives.md)
 
-- [개발 중간 자료 보관](workspace-archive/README.md)
+- 개발 중간 자료 보관: `workspace-archive/` (저장소에 올리지 않는 로컬 자료)
 
 - [압축하기 참조 화면 적용](2026-11-27-compression-reference-ui.md)
 - [압축 설정 UI·UX 정리](2026-11-30-compression-settings-ux.md)
@@ -62,8 +62,8 @@
 - [설치 후 탐색기 우클릭 압축·풀기](2026-12-12-explorer-context-menu.md)
 - [탐색기 우클릭 빠른 압축 메뉴 0.1.3](2026-12-12-explorer-quick-compression.md)
 - [탐색기 압축 파일 우클릭 메뉴 0.1.4](2026-12-12-explorer-extraction-menu.md)
-- [DIMZIP 0.1.5 설치 용량 개선](2026-12-13-install-size.md)
-- [DIMZIP 오프라인 설치 파일 다운로드 크기 개선](2026-12-15-offline-installer-download.md)
+- [DIMZip 0.1.5 설치 용량 개선](2026-12-13-install-size.md)
+- [DIMZip 오프라인 설치 파일 다운로드 크기 개선](2026-12-15-offline-installer-download.md)
 - [도움말 성능 테스트 결과](2026-12-15-performance-results-in-app.md)
 - [탐색기 우클릭 새 폴더](2026-12-15-explorer-new-folder.md)
 - [탐색기 새 폴더 메뉴 위치 개선](2026-12-16-explorer-new-folder-position.md)
@@ -94,5 +94,6 @@
 - [.NET Framework 4.8.1 전용 빌드와 압축 해제 결함 수정](2026-12-30-framework-build.md)
 - [260자를 넘는 경로 지원](2026-12-30-long-paths.md)
 - [압축 풀기 속도와 진행 표시](2026-12-30-extraction-speed.md)
+- [기능 점검: 링크 오류, 진행 창, 작업 로그, 화면 스타일](2026-12-30-feature-check.md)
 
 [간결한 UI 개선 결과](simple-ui.md)

@@ -28,15 +28,25 @@ namespace
     constexpr Command CompressionCommands[] = {
         { L" --quick-create .zip", L".zip으로 압축하기(&Z)", true },
         { L" --quick-create .7z", L".7z으로 압축하기(&7)", true },
-        { L" --create", L"딤집으로 압축하기(&L)…" }
+        { L" --create", L"DIMZip으로 압축하기(&L)…" }
+    };
+
+    // Several selected items: one archive each, or one archive for all of them.
+    // The labels follow the single-item wording. The combined archive is named after the folder the items are in.
+    constexpr Command MultipleCommands[] = {
+        { L" --quick-create-each .zip", L"각각 .zip으로 압축하기(&Z)" },
+        { L" --quick-create-each .7z", L"각각 .7z으로 압축하기(&7)" },
+        { L" --quick-create-all .zip", L".zip으로 합쳐 압축하기(&A)", true },
+        { L" --quick-create-all .7z", L".7z으로 합쳐 압축하기(&S)", true },
+        { L" --create", L"DIMZip으로 압축하기(&L)…" }
     };
 
     constexpr Command ArchiveCommands[] = {
         { L" --quick-extract here", L"여기에 풀기(&X)" },
         { L" --quick-extract smart", L"알아서 풀기(&Z)" },
         { L" --quick-extract folder", L"\\에 풀기(&E)", true },
-        { L" --extract-settings", L"딤집으로 압축 풀기(&B)…" },
-        { L" --open-archive", L"딤집으로 열기" }
+        { L" --extract-settings", L"DIMZip으로 압축 풀기(&B)…" },
+        { L" --open-archive", L"DIMZip으로 열기" }
     };
 
     bool EndsWith(std::wstring_view name, std::wstring_view suffix)
@@ -185,7 +195,7 @@ namespace
             if (arguments.size() >= 32767)
             {
                 MessageBoxW(owner, L"선택한 항목의 경로가 너무 깁니다. 항목 수를 줄이고 다시 시도해 주세요.",
-                    L"딤집", MB_OK | MB_ICONWARNING);
+                    L"DIMZip", MB_OK | MB_ICONWARNING);
                 return S_OK;
             }
         }
@@ -218,7 +228,7 @@ namespace
             const DWORD error = GetLastError();
             if (error != ERROR_ALREADY_EXISTS && error != ERROR_FILE_EXISTS)
             {
-                MessageBoxW(owner, L"이 위치에 새 폴더를 만들 수 없습니다.", L"딤집", MB_OK | MB_ICONWARNING);
+                MessageBoxW(owner, L"이 위치에 새 폴더를 만들 수 없습니다.", L"DIMZip", MB_OK | MB_ICONWARNING);
                 return S_OK;
             }
         }
@@ -346,9 +356,19 @@ namespace
                 const auto stemLength = single ? ArchiveStemLength(name) : std::wstring_view::npos;
                 const bool archive = stemLength != std::wstring_view::npos && IsFile(path);
                 const bool quick = single && name.back() != L':' && last - first >= 2;
-                const Command* firstCommand = archive ? ArchiveCommands : quick ? CompressionCommands : CompressionCommands + 2;
-                const Command* endCommand = archive ? std::end(ArchiveCommands) : std::end(CompressionCommands);
+                const bool several = !single && last - first >= std::size(MultipleCommands) - 1;
+                const Command* firstCommand = archive ? ArchiveCommands : several ? MultipleCommands
+                    : quick ? CompressionCommands : CompressionCommands + 2;
+                const Command* endCommand = archive ? std::end(ArchiveCommands)
+                    : several ? std::end(MultipleCommands) : std::end(CompressionCommands);
                 std::wstring labelName(name);
+                if (several)
+                {
+                    // Same name the desktop gives the combined archive: the parent folder, or the first item on a drive root.
+                    const auto parent = ItemName(std::wstring_view(path).substr(0, path.find_last_of(L"\\/")));
+                    if (!parent.empty() && parent.back() != L':')
+                        labelName = parent;
+                }
                 if (archive)
                 {
                     const auto stemEnd = name.substr(0, stemLength).find_last_not_of(L" .");
@@ -412,7 +432,7 @@ namespace
         LONG references_ = 1;
         std::vector<std::wstring> paths_;
         std::wstring folder_;
-        std::array<const Command*, std::size(ArchiveCommands)> commands_{};
+        std::array<const Command*, std::max(std::size(ArchiveCommands), std::size(MultipleCommands))> commands_{};
         UINT commandCount_ = 0;
         HBITMAP icon_ = nullptr;
     };

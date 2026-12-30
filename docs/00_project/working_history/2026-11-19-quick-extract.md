@@ -1,6 +1,6 @@
 # 압축 풀기 화면 개선
 
-2026-11-19. 상단에 `빠른 풀기`를 추가했다. 전체 아카이브를 압축 파일 옆의 같은 이름을 가진 폴더에 풀고 완료 경로를 상태 표시줄에 표시한다. 원하는 위치는 기존 `압축 풀기`에서 지정할 수 있다. [알집 압축 풀기 도움말](https://secure.altools.co.kr/Support/FaqView.aspx?cate=1&idx=803&key=&menu=altools&product=alzip&subCate=0) · [반디집 압축 풀기 도움말](https://kr.bandisoft.com/bandizip/help/how-to-unzip/) · [DIMZIP 화면 명세](../../01_feature/DIMZIP_SCREEN_SPEC.md)
+2026-11-19. 상단에 `빠른 풀기`를 추가했다. 전체 아카이브를 압축 파일 옆의 같은 이름을 가진 폴더에 풀고 완료 경로를 상태 표시줄에 표시한다. 원하는 위치는 기존 `압축 풀기`에서 지정할 수 있다. [알집 압축 풀기 도움말](https://secure.altools.co.kr/Support/FaqView.aspx?cate=1&idx=803&key=&menu=altools&product=alzip&subCate=0) · [반디집 압축 풀기 도움말](https://kr.bandisoft.com/bandizip/help/how-to-unzip/) · [DIMZip 화면 명세](../../01_feature/DIMZIP_SCREEN_SPEC.md)
 
 기존 파일·폴더 이름과 겹치면 `(2)`, `(3)` 순으로 다음 이름을 찾는다. 해제 파일의 CRC 및 SHA-256 확인을 마친 뒤 임시 폴더 전체를 최종 위치로 이동한다. 검사 중 같은 이름이 먼저 생성되면 오류를 표시하고 기존 내용을 보존한다.
 

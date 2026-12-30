@@ -2,7 +2,7 @@
 
 0.1.11 EXE와 MSI는 시작 메뉴의 `딤집` 폴더 안에 `딤집` 바로가기를 설치한다. MSI 바로가기는 앱 아이콘을 사용한다.
 
-이전 MSI를 업데이트하면 Windows Installer가 이전 패키지의 `DIMZIP (MSI)` 바로가기를 제거한다. EXE는 기본 경로에 설치했던 `DIMZIP` 바로가기를 정리한다.
+이전 MSI를 업데이트하면 Windows Installer가 이전 패키지의 `DIMZip (MSI)` 바로가기를 제거한다. EXE는 기본 경로에 설치했던 `DIMZip` 바로가기를 정리한다.
 
 ## 검증
 

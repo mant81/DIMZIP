@@ -35,6 +35,9 @@ public partial class QuickOperationWindow : Window
     private TimeSpan? extractionStarted;
     private double extractionFraction;
     private bool succeeded;
+    // The taskbar button shows the window title, so the percent goes first.
+    private string titleAction;
+    private string titleName = "";
 
     public QuickOperationWindow(string[] arguments)
     {
@@ -42,15 +45,19 @@ public partial class QuickOperationWindow : Window
         this.arguments = arguments.ToArray();
         extracting = this.arguments.Length > 0 &&
             ExplorerArchiveOperation.IsCommand(this.arguments[0], ExplorerArchiveOperation.ExtractCommand);
-        if (extracting) TimingPanel.Tag = "Extracting";
-        Title = extracting ? "DIMZIP · 압축 풀기" : "DIMZIP · 압축하기";
+        titleAction = extracting ? "압축 풀기" : "압축하기";
+        if (extracting) FileLabel.Text = "파일 수";
+        Title = TitleBase;
         TaskbarItemInfo = new TaskbarItemInfo { ProgressState = TaskbarItemProgressState.Indeterminate, Description = Title };
         Loaded += Start;
         clock.Tick += (_, _) => RefreshElapsed();
     }
 
+    private string TitleBase => titleName.Length > 0 ? $"{titleAction} {titleName} - DIMZip" : $"{titleAction} - DIMZip";
+
     private void ReportTaskbar(double? percent = null)
     {
+        Title = percent.HasValue ? $"{percent:0}% {TitleBase}" : TitleBase;
         TaskbarItemInfo.ProgressState = percent.HasValue
             ? TaskbarItemProgressState.Normal : TaskbarItemProgressState.Indeterminate;
         TaskbarItemInfo.ProgressValue = (percent ?? 0) / 100d;
@@ -81,8 +88,14 @@ public partial class QuickOperationWindow : Window
         clock.Start();
         RefreshElapsed();
         var token = cancellation.Token;
+        OperationLog.Info("Explorer", "시작 " + string.Join(" | ", arguments));
         try
         {
+            if (ExplorerArchiveOperation.IsBatchCreate(arguments))
+            {
+                await CreateBatchAsync(token);
+                return;
+            }
             var (operation, sourceBytes) = await Task.Run(() =>
             {
                 var prepared = ExplorerArchiveOperation.Prepare(arguments, token);
@@ -91,6 +104,7 @@ public partial class QuickOperationWindow : Window
             }, token);
             token.ThrowIfCancellationRequested();
             var destination = operation.Destination;
+            titleName = Path.GetFileName(operation.Extracting ? operation.Source : destination);
             ShowDestination(destination);
             if (operation.Extracting)
             {
@@ -114,20 +128,120 @@ public partial class QuickOperationWindow : Window
                 await engine.CreateQuickAsync(operation.Destination, operation.Source, token, new Progress<ArchiveCreationProgress>(ShowCreationProgress));
             }
             Finish(extracting ? "압축 풀기를 완료했습니다." : "압축을 완료했습니다.", destination, true);
+            OperationLog.Info("Explorer", $"완료 {destination} · {elapsed.ElapsedMilliseconds:N0} ms");
         }
         catch (OperationCanceledException)
         {
             Finish("작업을 취소했습니다.", cancelled: true);
+            OperationLog.Warn("Explorer", $"취소 {string.Join(" | ", arguments)} · {elapsed.ElapsedMilliseconds:N0} ms");
         }
         catch (Exception exception)
         {
             Finish(extracting ? "압축을 풀지 못했습니다." : "압축하지 못했습니다.", exception.Message);
+            OperationLog.Error("Explorer", $"실패 {string.Join(" | ", arguments)} · {elapsed.ElapsedMilliseconds:N0} ms · 단계 {StatusLogStage}", exception);
         }
         finally
         {
             cancellation.Dispose();
             completion.TrySetResult(true);
         }
+    }
+
+    // Several items selected in Explorer: one archive each, or one archive for all.
+    private async Task CreateBatchAsync(CancellationToken token)
+    {
+        var each = ExplorerArchiveOperation.IsCommand(arguments[0], ExplorerArchiveOperation.CreateEachCommand);
+        var extension = arguments[1];
+        var sources = await Task.Run(() => ExplorerArchiveOperation.BatchSources(arguments), token);
+        StatusText.Text = "압축하는 중…";
+        ReportTaskbar();
+        if (!each)
+        {
+            var output = await Task.Run(() => ExplorerArchiveOperation.BundleOutputPath(sources, extension, token), token);
+            titleName = Path.GetFileName(output);
+            ShowDestination(output);
+            creatingFolder = true;
+            estimateExtension = extension;
+            RefreshElapsed();
+            await engine.CreateAsync(output, sources, ArchiveCompressionLevel.Balanced, token, null,
+                new Progress<ArchiveCreationProgress>(ShowCreationProgress));
+            Finish("압축을 완료했습니다.", output, true);
+            OperationLog.Info("Explorer", $"완료 묶어 압축 {sources.Length:N0}개 -> {output} · {elapsed.ElapsedMilliseconds:N0} ms");
+            return;
+        }
+
+        batchCount = sources.Length;
+        var failures = new List<string>();
+        string? lastOutput = null;
+        for (batchIndex = 0; batchIndex < batchCount; batchIndex++)
+        {
+            token.ThrowIfCancellationRequested();
+            var source = sources[batchIndex];
+            titleName = Path.GetFileName(source);
+            try
+            {
+                var output = await Task.Run(() => ExplorerArchiveOperation.QuickCreateOutputPath(source, extension, token), token);
+                ShowDestination(output);
+                await engine.CreateQuickAsync(output, source, token, new Progress<ArchiveCreationProgress>(ShowBatchProgress));
+                lastOutput = output;
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // The other items are independent archives, so one failure does not stop them.
+                failures.Add($"{Path.GetFileName(source)}: {exception.Message}");
+                OperationLog.Error("Explorer", "개별 압축 실패 " + source, exception);
+            }
+        }
+        titleName = $"{batchCount:N0}개 항목";
+        var folder = Path.GetDirectoryName(sources[0]) ?? "";
+        if (failures.Count == 0)
+        {
+            Finish("압축을 완료했습니다.", $"압축 파일 {batchCount:N0}개를 만들었습니다 · {folder}", true, openPath: batchCount == 1 ? lastOutput : folder);
+            OperationLog.Info("Explorer", $"완료 개별 압축 {batchCount:N0}개 · {elapsed.ElapsedMilliseconds:N0} ms");
+        }
+        else
+        {
+            Finish(failures.Count == batchCount ? "압축하지 못했습니다." : "일부 항목을 압축하지 못했습니다.",
+                $"성공 {batchCount - failures.Count:N0}개 · 실패 {failures.Count:N0}개\n" + string.Join("\n", failures));
+            OperationLog.Warn("Explorer", $"개별 압축 성공 {batchCount - failures.Count:N0}개 · 실패 {failures.Count:N0}개 · {elapsed.ElapsedMilliseconds:N0} ms");
+        }
+    }
+
+    private int batchIndex;
+    private int batchCount;
+
+    // An item's stages (write, read back, and for 7Z a source check first) count as equal parts of it.
+    private void ShowBatchProgress(ArchiveCreationProgress progress)
+    {
+        if (finished || cancellation.IsCancellationRequested) return;
+        var verifying = progress.Phase == ArchiveOperationPhase.Verifying;
+        var checkingSource = !verifying && arguments[1] == ".7z" && progress.StageNumber == 1;
+        titleAction = verifying ? "무결성 검증" : checkingSource ? "원본 확인" : "압축하기";
+        StatusText.Text = $"{(verifying ? "무결성 검증 중…" : checkingSource ? "원본 확인 중…" : "압축하는 중…")} ({batchIndex + 1:N0}/{batchCount:N0})";
+        var stages = CreationProgressWindow.EstimateStageCount(arguments[1]);
+        var hasFileSize = progress.TotalBytes is > 0 && progress.CurrentBytes.HasValue;
+        var fileFraction = hasFileSize ? FrameworkCompat.Clamp((double)progress.CurrentBytes!.Value / progress.TotalBytes!.Value, 0d, 1d) : 0;
+        var stageFraction = progress.TotalItems is > 0
+            ? FrameworkCompat.Clamp((progress.CompletedItems + (fileFraction < 1 ? fileFraction : 0)) / progress.TotalItems.Value, 0d, 1d)
+            : fileFraction;
+        var itemFraction = (FrameworkCompat.Clamp(progress.StageNumber - 1, 0, stages - 1) + stageFraction) / stages;
+        var percent = Math.Max((int)OperationProgress.Value, FrameworkCompat.Clamp((int)((batchIndex + itemFraction) * 100 / batchCount), 0, 99));
+        OperationProgress.IsIndeterminate = false;
+        OperationProgress.Value = percent;
+        PercentText.Text = $"{percent}%";
+        var filePercent = (int)(fileFraction * 100);
+        FileProgress.Value = filePercent;
+        FilePercentText.Text = hasFileSize ? $"{filePercent}%" : "";
+        TransferText.Text = $"항목 {batchIndex + 1:N0} / {batchCount:N0}";
+        TransferText.Visibility = Visibility.Visible;
+        if (progress.CurrentItem is { Length: > 0 } name)
+        {
+            DetailText.Text = name;
+            DetailText.ToolTip = name;
+            lastItem = name;
+        }
+        if (EstimateRemaining(elapsed.Elapsed.TotalSeconds, percent / 100d) is { } left) SetRemainingEstimate(left);
+        ReportTaskbar(percent);
     }
 
     private static long? TryReadSourceBytes(string source)
@@ -141,6 +255,10 @@ public partial class QuickOperationWindow : Window
             return null;
         }
     }
+
+    private string lastItem = "";
+    // The file being handled when the operation failed.
+    private string StatusLogStage => lastItem.Length > 0 ? $"{titleAction} · {lastItem}" : titleAction;
 
     private void ShowDestination(string destination)
     {
@@ -238,6 +356,12 @@ public partial class QuickOperationWindow : Window
         PercentText.Text = $"{percent}%";
         TransferText.Text = $"파일 {progress.CompletedFiles:N0} / {progress.TotalFiles:N0}개 확인";
         TransferText.Visibility = Visibility.Visible;
+        if (progress.TotalFiles > 0)
+        {
+            var files = Math.Max((int)FileProgress.Value, FrameworkCompat.Clamp((int)(100L * progress.CompletedFiles / progress.TotalFiles), 0, 100));
+            FileProgress.Value = files;
+            FilePercentText.Text = $"{files}%";
+        }
         extractionFraction = Math.Max(extractionFraction, progress.Fraction);
         ReportTaskbar(percent);
     }
@@ -247,6 +371,8 @@ public partial class QuickOperationWindow : Window
         if (finished || cancellation.IsCancellationRequested) return;
         StatusText.Text = progress.Phase == ArchiveOperationPhase.Verifying ? "무결성 검증 중…" :
             arguments[1] == ".7z" && progress.StageNumber == 1 ? "원본 확인 중…" : "압축하는 중…";
+        titleAction = progress.Phase == ArchiveOperationPhase.Verifying ? "무결성 검증" :
+            arguments[1] == ".7z" && progress.StageNumber == 1 ? "원본 확인" : "압축하기";
         var current = progress.CurrentBytes ?? 0;
         var accumulated = EntryRow.FormatSize(progress.CompletedBytes + current);
         var hasTotalItems = progress.TotalItems is > 0;
@@ -260,12 +386,16 @@ public partial class QuickOperationWindow : Window
 
         TransferText.Text = !folder ? fileSize : fileSize.Length == 0
             ? $"누적 {accumulated}" : $"현재 파일 {fileSize} · 누적 {accumulated}";
-        TransferText.Visibility = TransferText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        TransferText.Visibility = TransferText.Text.Length > 0 ? Visibility.Visible : Visibility.Hidden;
         if (progress.CurrentItem is { Length: > 0 } name)
         {
             DetailText.Text = name;
             DetailText.ToolTip = name;
+            lastItem = name;
         }
+        var filePercent = hasFileSize ? FrameworkCompat.Clamp((int)(fileFraction * 100), 0, 100) : 0;
+        FileProgress.Value = filePercent;
+        FilePercentText.Text = hasFileSize ? $"{filePercent}%" : "";
 
         if (!hasTotalItems && (folder || !hasFileSize))
         {
@@ -339,11 +469,16 @@ public partial class QuickOperationWindow : Window
         estimateUpdatedAt = elapsed.Elapsed;
     }
 
-    private void Finish(string status, string detail = "", bool succeeded = false, bool cancelled = false)
+    private void Finish(string status, string detail = "", bool succeeded = false, bool cancelled = false, string? openPath = null)
     {
         finished = true;
         this.succeeded = succeeded;
-        TransferText.Visibility = Visibility.Collapsed;
+        TransferText.Visibility = Visibility.Hidden;
+        FileProgress.Visibility = Visibility.Visible;
+        FileProgress.Value = succeeded ? 100 : 0;
+        FilePercentText.Text = succeeded ? "100%" : "";
+        titleAction = extracting ? "압축 풀기" : "압축하기";
+        Title = succeeded ? "100% " + TitleBase : (cancelled ? "취소됨 · " : "실패 · ") + TitleBase;
         clock.Stop();
         elapsed.Stop();
         RefreshElapsed();
@@ -363,6 +498,44 @@ public partial class QuickOperationWindow : Window
         ActionButton.Content = "닫기";
         ActionButton.IsEnabled = true;
         ActionButton.IsDefault = true;
+        // The next thing the user wants: see the result, or see why it failed.
+        followUpPath = succeeded ? openPath ?? detail : cancelled ? null : OperationLog.TodayFile;
+        if (followUpPath is { Length: > 0 })
+        {
+            FollowUpButton.Content = succeeded ? "폴더 열기" : "로그 보기";
+            FollowUpButton.ToolTip = succeeded ? "탐색기에서 결과 위치를 엽니다." : "오류가 기록된 오늘의 로그 파일을 엽니다.";
+            FollowUpButton.Visibility = Visibility.Visible;
+        }
+        if (!succeeded && !cancelled) DetailText.Foreground = (Brush)FindResource("ButtonDangerInk");
+        ActionButton.Focus();
+    }
+
+    private string? followUpPath;
+
+    private void FollowUp_Click(object sender, RoutedEventArgs e)
+    {
+        if (followUpPath is not { Length: > 0 } path) return;
+        try
+        {
+            if (succeeded && File.Exists(path))
+                Process.Start(new ProcessStartInfo("explorer.exe") { Arguments = "/select,\"" + path + "\"", UseShellExecute = true });
+            else if (File.Exists(path) || Directory.Exists(path))
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            else if (Path.GetDirectoryName(path) is { } parent && Directory.Exists(parent))
+                Process.Start(new ProcessStartInfo(parent) { UseShellExecute = true });
+        }
+        catch (Exception exception) when (exception is Win32Exception or IOException or InvalidOperationException)
+        {
+            OperationLog.Warn("Explorer", "열지 못함 " + path + " · " + exception.Message);
+        }
+    }
+
+    private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        // Esc closes a finished window only. A running operation is never cancelled by a stray key.
+        if (e.Key != System.Windows.Input.Key.Escape || !finished) return;
+        e.Handled = true;
+        Close();
     }
 
     private void RefreshElapsed()
@@ -419,7 +592,9 @@ public partial class QuickOperationWindow : Window
         RefreshElapsed();
         OperationProgress.IsIndeterminate = false;
         OperationProgress.Visibility = Visibility.Hidden;
-        PercentText.Text = "";
+        FileProgress.Visibility = Visibility.Hidden;
+        PercentText.Text = FilePercentText.Text = "";
+        Title = TitleBase;
         StatusText.Text = "취소 중…";
         RemainingText.Visibility = Visibility.Collapsed;
         TaskbarItemInfo.ProgressState = TaskbarItemProgressState.None;

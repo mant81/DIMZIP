@@ -1,4 +1,4 @@
-# DIMZIP 구현 및 검증 결과
+# DIMZip 구현 및 검증 결과
 
 기준: [화면 명세](../../01_feature/DIMZIP_SCREEN_SPEC.md). 작업일: 2026-11-13.
 

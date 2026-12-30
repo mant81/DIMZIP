@@ -1,4 +1,4 @@
-# DIMZIP 오프라인 설치 파일 다운로드 크기 개선
+# DIMZip 오프라인 설치 파일 다운로드 크기 개선
 
 Windows x64 EXE 설치 파일에 .NET 런타임을 포함합니다. 앱과 런타임을 묶은 실행 파일 내부의 압축을 생략하고, Inno Setup에서 전체 설치 파일을 솔리드 LZMA2 `ultra64`로 압축했습니다. WPF와 .NET 구성 요소는 그대로 포함했습니다. [Inno Setup 압축 옵션](https://jrsoftware.org/inno-setup/documentation/topic_setup_compression.htm) · [Microsoft WPF 트리밍 제약](https://learn.microsoft.com/en-us/dotnet/core/deploying/trimming/incompatibilities)
 

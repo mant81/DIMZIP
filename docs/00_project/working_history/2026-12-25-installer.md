@@ -1,4 +1,4 @@
-﻿# DIMZIP 0.1.26 EXE 설치 언어와 MIT 라이선스
+﻿# DIMZip 0.1.26 EXE 설치 언어와 MIT 라이선스
 
 DIMPIK과 동일한 한국어·영어 MIT 라이선스 동의 화면을 적용했다. 제품명을 딤집(DimZip)으로 변경하고 Copyright (c) 2026 AAStudio.kr를 유지했다. LICENSE.txt와 langs/LICENSE.en.txt를 설치 폴더에 포함한다. 앱 화면은 한국어다.
 

@@ -1,4 +1,4 @@
-# DIMZIP 프로젝트 공통
+# DIMZip 프로젝트 공통
 
 [상위 문서 목차](../README.md)
 
@@ -29,7 +29,7 @@
 - [설치 후 탐색기 우클릭 압축·풀기](working_history/2026-12-12-explorer-context-menu.md)
 - [탐색기 우클릭 빠른 압축 메뉴 0.1.3](working_history/2026-12-12-explorer-quick-compression.md)
 - [탐색기 압축 파일 우클릭 메뉴 0.1.4](working_history/2026-12-12-explorer-extraction-menu.md)
-- [DIMZIP 0.1.5 설치 용량 개선](working_history/2026-12-13-install-size.md)
+- [DIMZip 0.1.5 설치 용량 개선](working_history/2026-12-13-install-size.md)
 - [탐색기 우클릭 새 폴더](working_history/2026-12-15-explorer-new-folder.md)
 - [탐색기 새 폴더 메뉴 위치 개선](working_history/2026-12-16-explorer-new-folder-position.md)
 - [64비트 Program Files 설치](working_history/2026-12-16-program-files-install.md)

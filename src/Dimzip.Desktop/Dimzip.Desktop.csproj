@@ -10,11 +10,11 @@
     <UseWPF>true</UseWPF>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\Dimzip.ico</ApplicationIcon>
-    <Product>DIMZIP</Product>
-    <Description>DIMZIP Windows archive manager</Description>
+    <Product>DIMZip</Product>
+    <Description>DIMZip Windows archive manager</Description>
     <Company>AAStudio.kr</Company>
     <Copyright>Copyright © 2026 AAStudio.kr</Copyright>
-    <Version>0.1.49</Version>
+    <Version>0.1.57</Version>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="**\*.cs" Exclude="bin\**;obj\**" />

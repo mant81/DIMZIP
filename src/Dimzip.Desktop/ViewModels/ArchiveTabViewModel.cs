@@ -130,6 +130,8 @@ public sealed class ArchiveTabViewModel : Observable
         }
     }
     public IReadOnlyList<ArchiveFolderNode> FolderTree { get; private set; } = [];
+    // The folder panel is only useful when the archive has folders.
+    public bool HasFolders => folders.Count>1;
     private IReadOnlyList<ArchiveContentsNode>? archiveContents;
     public IReadOnlyList<ArchiveContentsNode> ArchiveContents => archiveContents ??= ArchiveContentsNode.FromItems(Items);
     public string ContentsCount => IsIncompleteSplit ? "" :
@@ -195,7 +197,7 @@ public sealed class ArchiveTabViewModel : Observable
         FolderTree=[root];
         if(!folders.ContainsKey(Folder)) Navigate("");
         UpdateSelectedFolder();
-        Changed(nameof(FolderTree));
+        Changed(nameof(FolderTree)); Changed(nameof(HasFolders));
     }
     private void UpdateSelectedFolder()
     {

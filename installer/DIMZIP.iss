@@ -14,13 +14,13 @@ AppId={{A34DF07D-5CD0-47A1-BF93-81670BBE7354}
 AppName={cm:Product}
 AppVersion={#AppVersion}
 AppPublisher=AAStudio.kr
-UninstallDisplayName={cm:Product} v{#AppVersion}
+UninstallDisplayName={cm:Product} {#AppVersion}
 AppCopyright=Copyright (c) 2026 AAStudio.kr
 VersionInfoCopyright=Copyright (c) 2026 AAStudio.kr
-VersionInfoDescription=DIMZIP Setup
+VersionInfoDescription=DIMZip Setup
 ShowLanguageDialog=yes
 SetupIconFile=..\src\Dimzip.Desktop\Assets\Dimzip.ico
-VersionInfoProductName=DIMZIP
+VersionInfoProductName=DIMZip
 VersionInfoVersion={#AppVersion}
 VersionInfoProductVersion={#AppVersion}
 DefaultDirName={autopf}\DimZip
@@ -55,30 +55,30 @@ english.LicenseLabel=Free for individuals, businesses and public institutions.
 english.LicenseLabel3=Publisher: AAStudio.kr. Please read and accept the MIT License below.
 
 [CustomMessages]
-korean.IconSettings=딤집에서 확장자 선택하기
-english.IconSettings=Choose file extensions in DIMZIP
+korean.IconSettings=DIMZip에서 확장자 선택하기
+english.IconSettings=Choose file extensions in DIMZip
 korean.ArchiveDescription=압축 파일을 열고 내용을 확인하거나 압축을 풉니다.
 english.ArchiveDescription=Open, inspect and extract archives.
-korean.Product=딤집
-english.Product=DIMZIP
+korean.Product=DIMZip
+english.Product=DIMZip
 korean.DesktopShortcut=바탕 화면 바로가기 만들기
 english.DesktopShortcut=Create a desktop shortcut
-korean.SendToTask=탐색기 보내기 메뉴에 ‘DIMZIP으로 압축하기’ 추가
-english.SendToTask=Add “Compress with DIMZIP” to the File Explorer Send to menu
-korean.SendToShortcut=DIMZIP으로 압축하기
-english.SendToShortcut=Compress with DIMZIP
-korean.ContextMenu=탐색기 우클릭 메뉴에 DIMZIP 추가
-english.ContextMenu=Add DIMZIP to the File Explorer context menu
-korean.FrameworkRequired=딤집을 실행하려면 .NET Framework 4.8.1 이상이 필요합니다.
-english.FrameworkRequired=DIMZIP requires .NET Framework 4.8.1 or later.
-korean.OtherInstall=Windows 설정의 설치된 앱에서 기존 딤집 설치를 제거한 후 다시 실행하세요.
-english.OtherInstall=Uninstall the existing DIMZIP installation in Windows Settings, then run Setup again.
-korean.CloseDimzipBeforeInstall=딤집이 실행 중입니다. 작업을 마치고 모든 딤집 창을 닫은 뒤 설치 프로그램을 다시 실행해 주세요.
-english.CloseDimzipBeforeInstall=DIMZIP is running. Finish your work, close all DIMZIP windows, and run Setup again.
-korean.CheckDimzipFailed=딤집 실행 여부를 확인하지 못했습니다. 모든 딤집 창을 닫은 뒤 설치 프로그램을 다시 실행해 주세요.
-english.CheckDimzipFailed=Setup could not check whether DIMZIP is running. Close all DIMZIP windows and run Setup again.
-korean.ExplorerMenuLocked=딤집의 탐색기 메뉴 파일을 교체할 수 없습니다. 파일 탐색기를 다시 시작한 뒤 설치 프로그램을 다시 실행해 주세요.
-english.ExplorerMenuLocked=Setup could not replace the DIMZIP menu file. Restart File Explorer, then run Setup again.
+korean.SendToTask=탐색기 보내기 메뉴에 ‘DIMZip으로 압축하기’ 추가
+english.SendToTask=Add “Compress with DIMZip” to the File Explorer Send to menu
+korean.SendToShortcut=DIMZip으로 압축하기
+english.SendToShortcut=Compress with DIMZip
+korean.ContextMenu=탐색기 우클릭 메뉴에 DIMZip 추가
+english.ContextMenu=Add DIMZip to the File Explorer context menu
+korean.FrameworkRequired=DIMZip을 실행하려면 .NET Framework 4.8.1 이상이 필요합니다.
+english.FrameworkRequired=DIMZip requires .NET Framework 4.8.1 or later.
+korean.OtherInstall=Windows 설정의 설치된 앱에서 기존 DIMZip 설치를 제거한 후 다시 실행하세요.
+english.OtherInstall=Uninstall the existing DIMZip installation in Windows Settings, then run Setup again.
+korean.CloseDimzipBeforeInstall=DIMZip이 실행 중입니다. 작업을 마치고 모든 DIMZip 창을 닫은 뒤 설치 프로그램을 다시 실행해 주세요.
+english.CloseDimzipBeforeInstall=DIMZip is running. Finish your work, close all DIMZip windows, and run Setup again.
+korean.CheckDimzipFailed=DIMZip 실행 여부를 확인하지 못했습니다. 모든 DIMZip 창을 닫은 뒤 설치 프로그램을 다시 실행해 주세요.
+english.CheckDimzipFailed=Setup could not check whether DIMZip is running. Close all DIMZip windows and run Setup again.
+korean.ExplorerMenuLocked=DIMZip의 탐색기 메뉴 파일을 교체할 수 없습니다. 파일 탐색기를 다시 시작한 뒤 설치 프로그램을 다시 실행해 주세요.
+english.ExplorerMenuLocked=Setup could not replace the DIMZip menu file. Restart File Explorer, then run Setup again.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:DesktopShortcut}"; Flags: unchecked
@@ -88,6 +88,11 @@ Name: "sendto"; Description: "{cm:SendToTask}"; Flags: unchecked
 Name: "contextmenu"; Description: "{cm:ContextMenu}"
 
 [InstallDelete]
+; Shortcut names changed only in letter case (DIMZIP to DIMZip). Windows keeps the old spelling unless the old item is removed first.
+Type: filesandordirs; Name: "{commonprograms}\DIMZIP"
+Type: files; Name: "{autodesktop}\DIMZIP.lnk"; Tasks: desktopicon
+Type: files; Name: "{usersendto}\DIMZIP으로 압축하기.lnk"; Tasks: sendto
+Type: files; Name: "{usersendto}\Compress with DIMZIP.lnk"; Tasks: sendto
 ; Obsolete native files from the self-contained WPF distribution.
 Type: files; Name: "{app}\D3DCompiler_47_cor3.dll"; Check: HasOldRuntime
 Type: files; Name: "{app}\PenImc_cor3.dll"; Check: HasOldRuntime
@@ -106,7 +111,7 @@ Source: "{#AppSource}\DimzipMenu-{#AppVersion}.dll"; DestDir: "{app}"; Flags: ig
 
 [Icons]
 Name: "{group}\{cm:Product}"; Filename: "{app}\Dimzip.exe"
-Name: "{autodesktop}\DIMZIP"; Filename: "{app}\Dimzip.exe"; Tasks: desktopicon
+Name: "{autodesktop}\DIMZip"; Filename: "{app}\Dimzip.exe"; Tasks: desktopicon
 
 Name: "{usersendto}\{cm:SendToShortcut}"; Filename: "{app}\Dimzip.exe"; Parameters: "--create"; Tasks: sendto
 
@@ -116,7 +121,7 @@ Filename: "{app}\Dimzip.exe"; Parameters: "--extension-settings"; Description: "
 [Registry]
 ; Use a distinct ProgID for every format so Explorer can resolve its icon.
 Root: HKLM; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "DIMZIP"; ValueData: "Software\DIMZIP\Capabilities"; Flags: uninsdeletevalue
-Root: HKLM; Subkey: "Software\DIMZIP\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "DIMZIP"; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\DIMZIP\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "DIMZip"; Flags: uninsdeletekey
 Root: HKLM; Subkey: "Software\DIMZIP\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "{cm:ArchiveDescription}"
 Root: HKLM; Subkey: "Software\DIMZIP\Capabilities"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: """{app}\Dimzip.exe"",0"
 
@@ -129,7 +134,7 @@ Root: HKCU; Subkey: "Software\DIMZIP\PreviousDefaults"; Flags: dontcreatekey uni
   #endif
 Root: HKLM; Subkey: "Software\DIMZIP\Capabilities\FileAssociations"; ValueType: string; ValueName: ".{#Ext}"; ValueData: "DIMZIP.Archive.{#Ext}"
 Root: HKLM; Subkey: "Software\Classes\.{#Ext}\OpenWithProgids"; ValueType: string; ValueName: "DIMZIP.Archive.{#Ext}"; ValueData: ""; Flags: uninsdeletevalue
-Root: HKLM; Subkey: "Software\Classes\DIMZIP.Archive.{#Ext}"; ValueType: string; ValueData: "DIMZIP {#UpperCase(Ext)}"; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Classes\DIMZIP.Archive.{#Ext}"; ValueType: string; ValueData: "DIMZip {#UpperCase(Ext)}"; Flags: uninsdeletekey
 Root: HKLM; Subkey: "Software\Classes\DIMZIP.Archive.{#Ext}\DefaultIcon"; ValueType: string; ValueData: """{app}\Dimzip.exe"",0"
 ; Uninstall runs these in reverse, so the parent key comes first.
 Root: HKCU; Subkey: "Software\Classes\DIMZIP.Archive.{#Ext}"; Flags: dontcreatekey uninsdeletekeyifempty
@@ -489,7 +494,8 @@ var
   Shell, Link: Variant;
   Target, Params: String;
 begin
-  if not (FileExists(NewPath) and FileExists(OldPath)) then exit;
+  { File names ignore case, so DIMZip and DIMZIP are one shortcut and must not be removed as the "old" one. }
+  if (CompareText(NewPath, OldPath) = 0) or not (FileExists(NewPath) and FileExists(OldPath)) then exit;
   try
     Shell := CreateOleObject('WScript.Shell');
     Link := Shell.CreateShortcut(OldPath);
@@ -509,15 +515,12 @@ var
   OldProduct, OldSendTo: String;
 begin
   if (CurStep <> ssPostInstall) or not HasExistingExeInstall then exit;
+  { Korean installs up to 0.1.53 used this Start menu name. The Korean and English names now differ only in case. }
+  OldProduct := #46372#51665;
   if ActiveLanguage = 'english' then
-  begin
-    OldProduct := '딤집';
-    OldSendTo := 'DIMZIP으로 압축하기';
-  end else
-  begin
-    OldProduct := 'DIMZIP';
+    OldSendTo := 'DIMZIP으로 압축하기'
+  else
     OldSendTo := 'Compress with DIMZIP';
-  end;
   RemovePreviousShortcut(ExpandConstant('{group}\{cm:Product}.lnk'),
     ExpandConstant('{commonprograms}\') + OldProduct + '\' + OldProduct + '.lnk', '');
   if WizardIsTaskSelected('sendto') then

@@ -1,4 +1,4 @@
-# DIMZIP 검증
+# DIMZip 검증
 
 [상위 문서 목차](../README.md)
 
@@ -6,7 +6,7 @@
 
 - [기존 검증 결과 목차](../00_project/working_history/README.md)
 - [QA 스킬 사본](../00_project/skills/dimzip-qa/SKILL.md)
-- [성능 테스트 결과 — DIMZIP·반디집·알집](DIMZIP_PERFORMANCE_RESULTS.md)
+- [성능 테스트 결과 — DIMZip·반디집·알집](DIMZIP_PERFORMANCE_RESULTS.md)
 - [이번 하네스 분석·검증](../00_project/HARNESS_ANALYSIS.md)
 - [2026-11-13-integrity.md](working_history/2026-11-13-integrity.md)
 - [2026-11-13-real-startup.md](working_history/2026-11-13-real-startup.md)

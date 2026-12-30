@@ -1,6 +1,6 @@
 # 64비트 Program Files 설치
 
-DIMZIP 0.1.9의 EXE와 MSI는 관리자 권한으로 Windows의 64비트 Program Files 폴더 아래 `DimZip`에 설치한다. 기본 Windows 구성에서 경로는 `C:\Program Files\DimZip`이다.
+DIMZip 0.1.9의 EXE와 MSI는 관리자 권한으로 Windows의 64비트 Program Files 폴더 아래 `DimZip`에 설치한다. 기본 Windows 구성에서 경로는 `C:\Program Files\DimZip`이다.
 
 0.1.8 이하 사용자별 설치본을 제거한 뒤 새 설치 파일을 실행한다. EXE와 MSI를 전환할 때도 먼저 기존 패키지를 제거한다. 설치 프로그램은 확인 가능한 기존 패키지 등록을 감지하면 안내를 표시한다. 사용자 설정과 복구 키는 계속 사용자 프로필에 보관한다.
 

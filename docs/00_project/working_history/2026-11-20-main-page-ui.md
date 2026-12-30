@@ -4,7 +4,7 @@
 - 색상: `page.png`의 밝은 파랑 배경, 흰 카드, 청록 강조를 앱 리소스에 반영했다.
 - 기존 단일 작업 구조와 명령을 유지했다. 목업의 암호화·복구키 기능은 새 동작으로 노출하지 않았다. 실제 검사 결과를 뜻하는 샘플 문구도 추가하지 않았다.
 - 검증: `dotnet build src/Dimzip.Desktop/Dimzip.Desktop.csproj --no-restore` 성공, 경고 0개, 오류 0개. 실제 WPF 창을 통한 화면 비교는 수행하지 못했다.
-- 하네스: `D:/ai/my_harness` 지침을 확인했다. `scripts/harness-intake.mjs`는 현재 DIMZIP 저장소와 하네스 폴더에서 찾지 못해 해당 연결 검사는 실행할 수 없었다.
+- 하네스: `D:/ai/my_harness` 지침을 확인했다. `scripts/harness-intake.mjs`는 현재 DIMZip 저장소와 하네스 폴더에서 찾지 못해 해당 연결 검사는 실행할 수 없었다.
 
 ## 새 압축 화면 시각 보정
 

@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32;
@@ -67,7 +67,7 @@ internal static class ArchiveIcons
 
     public static void Apply(string[] selected)
     {
-        if (!Installed) throw new InvalidOperationException("설치된 딤집에서 다시 시도해 주세요.");
+        if (!Installed) throw new InvalidOperationException("설치된 DIMZip에서 다시 시도해 주세요.");
         try
         {
             foreach (var format in Formats)
@@ -100,7 +100,7 @@ internal static class ArchiveIcons
     // Call only after the user confirmed these formats. Returns the formats Windows did not accept.
     public static string[] SetDefaults(IEnumerable<string> formats)
     {
-        if (!Installed) throw new InvalidOperationException("설치된 딤집에서 다시 시도해 주세요.");
+        if (!Installed) throw new InvalidOperationException("설치된 DIMZip에서 다시 시도해 주세요.");
         var failed = new List<string>();
         try
         {

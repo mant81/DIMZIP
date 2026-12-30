@@ -1,6 +1,6 @@
-# DIMZIP (딤집)
+# DIMZip
 
-[<img src="docs/02_screen/brand/MainMark.png" width="56" alt="DIMZIP 로고">](docs/02_screen/brand/README.md)
+[<img src="docs/02_screen/brand/MainMark.png" width="56" alt="DIMZip 로고">](docs/02_screen/brand/README.md)
 
 Windows용 아카이브 관리 앱. C# · .NET Framework 4.8.1 · WPF · MVVM.
 
@@ -41,7 +41,7 @@ EXE 설치 마법사에서 한국어 또는 영어를 선택하면 MIT 라이선
 powershell -NoProfile -ExecutionPolicy Bypass -File build-msi.ps1 -AppDirectory .\release\app-installer
 ```
 
-0.1.8 이하의 사용자별 설치본을 사용 중이라면 Windows 설정의 설치된 앱에서 DIMZIP을 제거한 뒤 0.1.9 이상을 설치하세요. EXE와 MSI를 전환할 때도 기존 패키지를 제거한 뒤 새 패키지를 설치하세요.
+0.1.8 이하의 사용자별 설치본을 사용 중이라면 Windows 설정의 설치된 앱에서 DIMZip을 제거한 뒤 0.1.9 이상을 설치하세요. EXE와 MSI를 전환할 때도 기존 패키지를 제거한 뒤 새 패키지를 설치하세요.
 
 버전은 Desktop csproj의 `Version` 한 곳에서 관리합니다. 파일별 SHA-256은 각 게시 폴더의 `build-manifest.json`, 설치 파일 해시는 `.exe.sha256`에 기록됩니다. 기본 설치 게시물을 확인하려면 `powershell -NoProfile -ExecutionPolicy Bypass -File tools/Test-Package.ps1 -AppDirectory release/app-installer`를 실행하세요. [빌드 도구](tools/README.md)에 컴파일러 설정을 정리했습니다.
 

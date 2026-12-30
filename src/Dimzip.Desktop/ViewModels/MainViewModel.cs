@@ -15,5 +15,5 @@ public sealed class MainViewModel : Observable
     private string message="준비됨";
     public string Message { get=>message; set=>Set(ref message,value); }
     public ObservableCollection<string> Logs { get; } = [];
-    public void Log(string text) { Message=text; Logs.Insert(0,$"{DateTime.Now:MM-dd HH:mm:ss}  {text}"); }
+    public void Log(string text) { Message=text; Logs.Insert(0,$"{DateTime.Now:MM-dd HH:mm:ss}  {text}"); Dimzip.Core.OperationLog.Info("Main",text); }
 }

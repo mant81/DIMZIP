@@ -1,4 +1,4 @@
-# DIMZIP 하네스 분석 및 스킬 문서화
+# DIMZip 하네스 분석 및 스킬 문서화
 
 일자: 2026-11-17. 기준: D:/ai/my_harness/skills/myharness/SKILL.md, 팩토리 1.9.2. [프로젝트 목차](README.md) · [스킬 사본](skills/README.md).
 
@@ -12,7 +12,7 @@
 
 | 발견 | 처리 |
 |---|---|
-| 상위 문서명이 DIMPIK | DIMZIP으로 수정 |
+| 상위 문서명이 DIMPIK | DIMZip으로 수정 |
 | 00_project~10_test 분류 README 모두 부재 | 분류 README 생성, 현존 문서로 연결 |
 | PRODUCT_SPEC.md 부재 | 실제 최종 PRD·화면 명세·PNG로 연결 |
 | 스킬 사본 부재 | 00_project/skills에 전체 폴더 복사, SHA-256 목록 작성 |

@@ -8,6 +8,9 @@ internal enum ExplorerExtractMode { Here, Smart, Folder }
 internal sealed record ExplorerArchiveOperation(string Source, string Destination, ExplorerExtractMode? ExtractMode)
 {
     internal const string CreateCommand = "--quick-create";
+    // Several selected items: an archive for each one, or one archive that holds them all.
+    internal const string CreateEachCommand = "--quick-create-each";
+    internal const string CreateAllCommand = "--quick-create-all";
     internal const string ExtractCommand = "--quick-extract";
     internal const string ExtractSettingsCommand = "--extract-settings";
     internal const string OpenArchiveCommand = "--open-archive";
@@ -71,6 +74,31 @@ internal sealed record ExplorerArchiveOperation(string Source, string Destinatio
             destination = Path.Combine(parent, $"{name} ({suffix}){extension}");
         }
         return destination;
+    }
+
+    internal static bool IsBatchCreate(string[] arguments) => arguments.Length > 0 &&
+        (IsCommand(arguments[0], CreateEachCommand) || IsCommand(arguments[0], CreateAllCommand));
+
+    // Returns the selected items of a several-item command, each checked to exist.
+    internal static string[] BatchSources(string[] arguments)
+    {
+        if (!IsBatchCreate(arguments) || arguments.Length < 3 || arguments[1] is not (".zip" or ".7z"))
+            throw new ArgumentException("탐색기 명령의 형식 또는 입력 경로가 올바르지 않습니다.");
+        var sources = arguments.Skip(2).Select(path => FrameworkCompat.TrimEndingDirectorySeparator(Path.GetFullPath(path)))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        foreach (var source in sources)
+            if (!FrameworkCompat.PathExists(source))
+                throw new FileNotFoundException("압축할 파일이나 폴더를 찾을 수 없습니다: " + source);
+        return sources;
+    }
+
+    // One archive for all items is named after the folder they are in and saved there.
+    internal static string BundleOutputPath(string[] sources, string extension, CancellationToken token = default)
+    {
+        var parent = Path.GetDirectoryName(sources[0]) ?? throw new IOException("드라이브 루트에는 압축 파일을 만들 수 없습니다.");
+        var name = Path.GetFileName(FrameworkCompat.TrimEndingDirectorySeparator(parent));
+        if (string.IsNullOrWhiteSpace(name)) name = Path.GetFileName(sources[0]);
+        return QuickCreateOutputPath(Path.Combine(parent, name), extension, token);
     }
 
     private static string ExtractionParent(string archive) =>

@@ -1,8 +1,8 @@
 # 설치 후 탐색기 우클릭 압축·풀기
 
 - 설치의 탐색기 메뉴 옵션을 선택하면 파일이나 폴더 하나를 우클릭해 ZIP 또는 7Z로 압축할 수 있다. 같은 위치에 새 압축 파일을 만들고 기존 파일과 충돌하면 새 이름을 사용한다.
-- ZIP, 7Z, DIMZ, TAR, TAR.GZ, TGZ, RAR, GZ, BZ2, XZ, ZST, ZSTD 파일의 `DIMZIP으로 압축 풀기` 메뉴는 해당 파일을 기존 풀기 화면에서 연다. 풀기 위치와 옵션을 확인하고 실행할 수 있다. 분할 ZIP·7Z의 `.001` 파일은 앱에서 연다.
-- 메뉴는 현재 사용자 범위에 등록되고 설치 제거 시 DIMZIP 메뉴 키가 제거된다. Windows 11에서는 우클릭 메뉴의 `추가 옵션 표시`에서 찾을 수 있다. [Microsoft 탐색기 안내](https://support.microsoft.com/ko-kr/windows/experience/fileexplorer/file-explorer-in-windows)
+- ZIP, 7Z, DIMZ, TAR, TAR.GZ, TGZ, RAR, GZ, BZ2, XZ, ZST, ZSTD 파일의 `DIMZip으로 압축 풀기` 메뉴는 해당 파일을 기존 풀기 화면에서 연다. 풀기 위치와 옵션을 확인하고 실행할 수 있다. 분할 ZIP·7Z의 `.001` 파일은 앱에서 연다.
+- 메뉴는 현재 사용자 범위에 등록되고 설치 제거 시 DIMZip 메뉴 키가 제거된다. Windows 11에서는 우클릭 메뉴의 `추가 옵션 표시`에서 찾을 수 있다. [Microsoft 탐색기 안내](https://support.microsoft.com/ko-kr/windows/experience/fileexplorer/file-explorer-in-windows)
 
 ## 검증
 
@@ -25,8 +25,8 @@
 
 ## 0.1.1 우클릭 메뉴 정리
 
-- 파일이나 폴더 하나를 우클릭하면 끝에 화살표가 있는 `DIMZIP` 메뉴가 한 번만 표시된다. ZIP·7Z 압축은 공통으로 제공하고, `압축 풀기…`는 지원 확장자의 파일에만 표시한다.
-- EXE 설치 시 구버전 EXE·MSI가 등록한 개별 DIMZIP 메뉴 키를 정리한다. EXE의 탐색기 메뉴가 이미 등록돼 있으면 새 MSI는 별도의 DIMZIP 메뉴를 추가하지 않는다.
+- 파일이나 폴더 하나를 우클릭하면 끝에 화살표가 있는 `DIMZip` 메뉴가 한 번만 표시된다. ZIP·7Z 압축은 공통으로 제공하고, `압축 풀기…`는 지원 확장자의 파일에만 표시한다.
+- EXE 설치 시 구버전 EXE·MSI가 등록한 개별 DIMZip 메뉴 키를 정리한다. EXE의 탐색기 메뉴가 이미 등록돼 있으면 새 MSI는 별도의 DIMZip 메뉴를 추가하지 않는다.
 - Windows 셸 메뉴를 실제 조회해 일반 파일, 폴더, `.zip`, `.ZIP`의 표시 항목과 순서를 확인했다. 테스트용 등록은 작업 계정에서 제거했다.
 - 최종 `release/setup/DIMZIP_Setup_x64_0.1.1.exe`를 별도 작업 계정에 설치해 구버전 EXE·MSI 메뉴 예시가 제거되고 새 하위 메뉴가 표시되는 것을 확인했다. 제거 후 하위 메뉴와 설치 등록이 모두 정리됐다. 아카이브 안전성 검사 280개, WPF 검사 172개, 설치 파일 SHA-256 검증도 통과했다.
 

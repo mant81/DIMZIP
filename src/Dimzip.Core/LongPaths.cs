@@ -42,6 +42,28 @@ internal static class File
     internal static FileStream OpenRead(string path) => new(path, FileMode.Open, FileAccess.Read, FileShare.Read);
     internal static FileStream Create(string path) => new(path, FileMode.Create, FileAccess.ReadWrite, FileShare.None);
     internal static FileAttributes GetAttributes(string path) => IO.File.GetAttributes(LongPath.Extend(path));
+    // True for a symbolic link or junction: a name that stands for another path.
+    // Cloud placeholders, deduplicated and system-compressed files are reparse points too, but hold their own data.
+    internal static bool IsLink(string path)
+    {
+        if ((GetAttributes(path) & FileAttributes.ReparsePoint) == 0) return false;
+        var handle = FindFirstFileW(LongPath.Extend(path.TrimEnd(IO.Path.DirectorySeparatorChar, IO.Path.AltDirectorySeparatorChar)), out var found);
+        if (handle == new IntPtr(-1)) return true; // the kind is unknown, so it is not trusted
+        FindClose(handle);
+        return (found.ReparseTag & NameSurrogate) != 0;
+    }
+    internal const uint NameSurrogate = 0x20000000;
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private struct FindData
+    {
+        public uint Attributes, CreatedLow, CreatedHigh, AccessedLow, AccessedHigh, WrittenLow, WrittenHigh, SizeHigh, SizeLow, ReparseTag, Reserved;
+        [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.ByValTStr, SizeConst = 260)] public string Name;
+        [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.ByValTStr, SizeConst = 14)] public string ShortName;
+    }
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true, ExactSpelling = true)]
+    private static extern IntPtr FindFirstFileW(string path, out FindData found);
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", ExactSpelling = true)]
+    private static extern bool FindClose(IntPtr handle);
     internal static DateTime GetLastWriteTime(string path) => IO.File.GetLastWriteTime(LongPath.Extend(path));
     internal static void SetLastWriteTimeUtc(string path, DateTime time) => IO.File.SetLastWriteTimeUtc(LongPath.Extend(path), time);
     internal static string ReadAllText(string path) => IO.File.ReadAllText(LongPath.Extend(path));

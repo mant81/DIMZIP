@@ -53,7 +53,7 @@ public sealed partial class ArchiveService
         var rar = FindRarExecutable(executablePath)
             ?? throw new NotSupportedException("RAR 분할 압축에는 사용자가 설치하고 사용 권한을 보유한 Rar.exe가 필요합니다.");
         if (partSizeBytes < 64 * 1024 || partSizeBytes > limits.MaxExpandedBytes)
-            throw new ArgumentOutOfRangeException(nameof(partSizeBytes), "분할 크기는 64 KB 이상, DIMZIP 전체 작업 한도 이하여야 합니다.");
+            throw new ArgumentOutOfRangeException(nameof(partSizeBytes), "분할 크기는 64 KB 이상, DIMZip 전체 작업 한도 이하여야 합니다.");
         output = Path.GetFullPath(output);
         if (!Path.GetExtension(output).Equals(".rar", StringComparison.OrdinalIgnoreCase))
             throw new NotSupportedException("RAR 분할 압축 출력은 .rar 확장자를 사용해야 합니다.");

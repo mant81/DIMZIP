@@ -108,7 +108,7 @@ public sealed class RecoveryKeyStore(string? directory = null)
         try
         {
             if (!gate.WaitOne(TimeSpan.FromSeconds(3)))
-                throw new IOException("다른 DIMZIP 창이 복구키를 사용 중입니다. 잠시 후 다시 시도하세요.");
+                throw new IOException("다른 DIMZip 창이 복구키를 사용 중입니다. 잠시 후 다시 시도하세요.");
         }
         catch (AbandonedMutexException) { }
         try { return action(); }
