@@ -140,7 +140,8 @@ public sealed class ArchiveTabViewModel : Observable
         || FilePath.EndsWith(".7z.001",StringComparison.OrdinalIgnoreCase)
         || System.Text.RegularExpressions.Regex.IsMatch(FilePath,@"\.part0*1\.rar$",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
     public bool IsStandardSplitZip => FilePath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
-        && File.Exists(Path.ChangeExtension(FilePath, ".z01"));
+        && (File.Exists(Path.ChangeExtension(FilePath, ".z01")) ||
+            Dimzip.Desktop.Services.ExtractSplitInfo.ReadZipDiskCount(FilePath) is > 1);
     public string FileFormat => IsSevenZip && !IsSplitPart ? "7Z" : IsSplitPart
         ? FilePath.EndsWith(".zip.001",StringComparison.OrdinalIgnoreCase) ? "ZIP"
             : FilePath.EndsWith(".7z.001",StringComparison.OrdinalIgnoreCase) ? "7Z" : "RAR"

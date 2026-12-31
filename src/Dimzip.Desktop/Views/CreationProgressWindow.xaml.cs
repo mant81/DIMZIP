@@ -49,7 +49,7 @@ public partial class CreationProgressWindow : Window
         compressionLevel = level;
         Phase.Text = "압축 예상 시간";
         Count.Text = $"{items:N0}개 항목 · {FormatBytes(bytes)}";
-        Remaining.Text = $"전체 예상 남은 시간: 약 {FormatDuration(seconds)} · 보수적 모델 추정";
+        Remaining.Text = $"남은 시간 약 {FormatDuration(seconds)}";
         Detail.Text = "입력 크기·항목 수·압축 형식·수준을 기준으로 계산했습니다. 실제 처리 속도에 따라 달라질 수 있습니다.";
     }
 
@@ -77,7 +77,7 @@ public partial class CreationProgressWindow : Window
         var verifying = progress.Phase == ArchiveOperationPhase.Verifying;
         Heading.Text = verifying ? "압축 파일 검증 중" : "압축 만들기";
         Phase.Text = verifying ? "전체 재해제 및 원본 대조" : "압축 중";
-        Detail.Text = progress.CurrentItem == null ? "항목을 준비하고 있습니다." : "현재 항목 · " + progress.CurrentItem;
+        Detail.Text = progress.CurrentItem == null ? "항목을 준비하고 있습니다." : progress.CurrentItem;
         Detail.ToolTip = progress.CurrentItem;
         var totalItems = progress.TotalItems is > 0 ? progress.TotalItems : inputItems;
         if (totalItems > 0)
@@ -86,8 +86,12 @@ public partial class CreationProgressWindow : Window
             double itemProgress = progress.CompletedItems;
             if (progress.CurrentBytes is > 0 && progress.TotalBytes is > 0 && progress.CurrentBytes < progress.TotalBytes)
                 itemProgress += (double)progress.CurrentBytes.Value / progress.TotalBytes.Value;
-            Progress.Value = FrameworkCompat.Clamp(itemProgress / totalItems.Value * 100, 0, 100);
-            Count.Text = $"{progress.CompletedItems:N0} / {totalItems:N0} 항목 ({Progress.Value:F0}%)";
+            var fraction = inputBytes > 0
+                ? (progress.CompletedBytes + (double)(progress.CurrentBytes ?? 0)) / inputBytes
+                : itemProgress / totalItems.Value;
+            Progress.Value = FrameworkCompat.Clamp(fraction * 100, 0, 100);
+            Phase.Text = $"전체 {(int)Progress.Value}%";
+            Count.Text = $"{progress.CompletedItems:N0} / {totalItems:N0}개 완료";
         }
         else
         {
@@ -98,13 +102,14 @@ public partial class CreationProgressWindow : Window
         {
             FileProgress.Visibility = Visibility.Visible;
             FileProgress.Value = FrameworkCompat.Clamp((double)progress.CurrentBytes.Value / progress.TotalBytes.Value * 100, 0, 100);
-            FilePercent.Text = $"{FileProgress.Value:F0}%";
-            FilePercent.Visibility = Visibility.Visible;
+            FilePercent.Text = $"현재 파일 {(int)FileProgress.Value}%";
+            FileBytes.Text = $"{FormatBytes(progress.CurrentBytes.Value)} / {FormatBytes(progress.TotalBytes.Value)}";
+            FileSummary.Visibility = Visibility.Visible;
         }
         else
         {
             FileProgress.Visibility = Visibility.Collapsed;
-            FilePercent.Visibility = Visibility.Collapsed;
+            FileSummary.Visibility = Visibility.Collapsed;
         }
         UpdateRemaining(progress);
     }
@@ -118,7 +123,7 @@ public partial class CreationProgressWindow : Window
         Progress.IsIndeterminate = false;
         Progress.Visibility = Visibility.Collapsed;
         FileProgress.Visibility = Visibility.Collapsed;
-        FilePercent.Visibility = Visibility.Collapsed;
+        FileSummary.Visibility = Visibility.Collapsed;
         Remaining.Text = "";
         elapsedTimer.Stop();
         Detail.Text = detail;
@@ -161,8 +166,8 @@ public partial class CreationProgressWindow : Window
             var remaining = elapsedPhase.TotalSeconds * (1 - fraction) / fraction;
             remaining += EstimateModelAfterStage(progress.StageNumber);
             Remaining.Text = remaining < 1
-                ? "전체 예상 남은 시간: 1초 이내 · 실측+모델"
-                : $"전체 예상 남은 시간: 약 {FormatDuration(remaining)} · 현재 단계 실측+이후 단계 모델";
+                ? "남은 시간 1초 이내"
+                : $"남은 시간 약 {FormatDuration(remaining)}";
             measuredPhaseEstimate = true;
         }
         else if (initialEstimateSeconds.HasValue && operationStartedFlag)
@@ -172,10 +177,10 @@ public partial class CreationProgressWindow : Window
                 ? Math.Max(0, EstimateModelFromStage(etaStageNumber) - (elapsed.Elapsed - phaseStarted).TotalSeconds)
                 : Math.Max(0, initialEstimateSeconds.Value - spent);
             Remaining.Text = remaining < 1
-                ? "전체 예상 남은 시간: 1초 이내 · 모델 추정"
-                : $"전체 예상 남은 시간: 약 {FormatDuration(remaining)} · 모델 추정";
+                ? "남은 시간 1초 이내"
+                : $"남은 시간 약 {FormatDuration(remaining)}";
         }
-        else Remaining.Text = "전체 예상 남은 시간 계산 중…";
+        else Remaining.Text = "남은 시간 계산 중…";
     }
 
     private void RefreshClock()
@@ -188,8 +193,8 @@ public partial class CreationProgressWindow : Window
                 ? Math.Max(0, EstimateModelFromStage(etaStageNumber) - (elapsed.Elapsed - phaseStarted).TotalSeconds)
                 : Math.Max(0, initialEstimateSeconds.Value - spent);
             Remaining.Text = remaining < 1
-                ? "전체 예상 남은 시간: 1초 이내 · 모델 추정"
-                : $"전체 예상 남은 시간: 약 {FormatDuration(remaining)} · 모델 추정";
+                ? "남은 시간 1초 이내"
+                : $"남은 시간 약 {FormatDuration(remaining)}";
         }
     }
 
@@ -296,7 +301,7 @@ public partial class CreationProgressWindow : Window
         Progress.IsIndeterminate = false;
         Progress.Visibility = Visibility.Collapsed;
         FileProgress.Visibility = Visibility.Collapsed;
-        FilePercent.Visibility = Visibility.Collapsed;
+        FileSummary.Visibility = Visibility.Collapsed;
         Phase.Text = "";
         Count.Text = "";
         Remaining.Text = "";

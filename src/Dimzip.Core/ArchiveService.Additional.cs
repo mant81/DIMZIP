@@ -168,12 +168,10 @@ public sealed partial class ArchiveService
                         throw new InvalidDataException("압축 항목의 실제 해제 크기가 다릅니다.");
                     output.Flush(flushToDisk: true);
                 }
-                uint? crc = entry.Crc == 0 ? null : (uint)entry.Crc;
-                if (crc.HasValue)
-                {
-                    using var stagedData = File.OpenRead(staged);
+                // Zero is a valid ZIP CRC, including for an empty file.
+                var crc = (uint)entry.Crc;
+                using (var stagedData = File.OpenRead(staged))
                     CopyAndVerify(stagedData, Stream.Null, itemLength, crc, name, token);
-                }
                 result.Add(new(name, itemLength, compressedLength, crc, 0, false, () => File.OpenRead(staged), entry.LastModifiedTime));
             }
             if (result.Count == 0) throw new InvalidDataException("압축 파일에 해제할 항목이 없습니다.");

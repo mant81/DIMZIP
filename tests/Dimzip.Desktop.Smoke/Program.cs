@@ -300,6 +300,40 @@ internal static class Program
             using(var sha=System.Security.Cryptography.SHA256.Create())
                 Check(sha.ComputeHash(restored).SequenceEqual(sha.ComputeHash(original)),
                     "Explorer ZIP restores the full video fixture byte for byte");
+            var videoFolder = Directory.CreateDirectory(Path.Combine(temporary, "영상 폴더")).FullName;
+            File.Copy(video, Path.Combine(videoFolder, "large.mp4"));
+            var folderWindow = new QuickOperationWindow(["--quick-create", ".zip", videoFolder]) { ShowActivated=false };
+            var folderBar = (ProgressBar)folderWindow.FindName("OperationProgress");
+            var folderEta = (TextBlock)folderWindow.FindName("RemainingText");
+            var folderStatus = (TextBlock)folderWindow.FindName("StatusText");
+            var measuredFolder = false;
+            folderBar.ValueChanged += (_, change) =>
+            {
+                if (change.NewValue is > 0 and < 99 && !folderBar.IsIndeterminate &&
+                    folderStatus.Text == "압축하는 중…" && folderEta.IsVisible &&
+                    folderEta.Text.StartsWith("남은 ") && !folderEta.Text.Contains("계산 중"))
+                    measuredFolder = true;
+            };
+            folderWindow.Show();
+            Await(folderWindow.Completion); Pump();
+            Check(measuredFolder && folderBar.Value == 100 && File.Exists(videoFolder + ".zip"),
+                "Explorer folder ZIP displays overall byte progress and ETA while compressing its first file");
+            folderWindow.Close();
+            var unpack = new QuickOperationWindow(["--quick-extract", "folder", videoFolder + ".zip"]) { ShowActivated = false };
+            var currentBar = (ProgressBar)unpack.FindName("FileProgress");
+            var sawCurrentFile = false;
+            currentBar.ValueChanged += (_, change) =>
+            {
+                if (change.NewValue is > 0 and < 100 &&
+                    ((TextBlock)unpack.FindName("FileLabel")).Text == "현재 파일" &&
+                    ((TextBlock)unpack.FindName("DetailText")).Text == "large.mp4")
+                    sawCurrentFile = true;
+            };
+            unpack.Show();
+            Await(unpack.Completion); Pump();
+            Check(sawCurrentFile && currentBar.Value == 100,
+                "Explorer extraction shows the current filename and bytes before the first file finishes");
+            unpack.Close();
             // A non-media input exercises LZMA2, not the MP4 Copy shortcut.
             var cancelSource=Path.Combine(temporary,"cancel-large.bin");
             File.Copy(video,cancelSource);
@@ -519,7 +553,9 @@ internal static class Program
             progressPreview.Update(new ArchiveCreationProgress(ArchiveOperationPhase.Compressing,"README.md",1,4,50,100));
             RecordProgressHeight();
             Render(progressPreview,Path.Combine(Path.GetDirectoryName(output)!,"creation-progress.png"));
-            Check(((TextBlock)progressPreview.FindName("Count")).Text.Contains("1 / 4") && ((TextBlock)progressPreview.FindName("FilePercent")).Text=="50%","Progress distinguishes processed items and current file bytes");
+            Check(((TextBlock)progressPreview.FindName("Count")).Text.Contains("1 / 4") && ((TextBlock)progressPreview.FindName("FilePercent")).Text=="현재 파일 50%"
+                && ((TextBlock)progressPreview.FindName("Phase")).Text.StartsWith("전체 ")
+                && ((TextBlock)progressPreview.FindName("FileBytes")).Text==$"{50:N1} B / {100:N1} B","Progress distinguishes processed items and current file bytes");
             ((Button)progressPreview.FindName("Action")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             progressPreview.Update(new ArchiveCreationProgress(ArchiveOperationPhase.Verifying,"README.md",1,1));
             Check(cancelled && ((TextBlock)progressPreview.FindName("Heading")).Text=="취소 중","Cancellation ignores late progress until the operation finishes");
@@ -1290,12 +1326,12 @@ internal static class Program
             Await(window.CreateSelectedSourcesAsync()); Pump();
             var splitDialog=window.OwnedWindows.OfType<CreationProgressWindow>().Single();
             Check(((TextBlock)splitDialog.FindName("Heading")).Text=="압축을 완료했습니다"
-                && File.Exists(splitArchive+".001") && File.Exists(splitArchive+".002") && !File.Exists(splitArchive),
+                && File.Exists(Path.ChangeExtension(splitArchive,".z01")) && File.Exists(Path.ChangeExtension(splitArchive,".z02")) && File.Exists(splitArchive),
                 "Custom 1 MB split size publishes verified numbered ZIP volumes");
             ((Button)splitDialog.FindName("Action")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump();
             openResult.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); WaitUntil(()=>!vm.Busy); Pump();
-            Check(vm.Active?.FilePath==splitArchive+".001" && vm.Active.Items.Any(x=>x.Name=="split-input.bin"),
-                "Opening the completed split result reads its first part and real entry list");
+            Check(vm.Active?.FilePath==splitArchive && vm.Active.Items.Any(x=>x.Name=="split-input.bin"),
+                "Opening the completed split result reads its final ZIP and real entry list");
             window.Width=1044; window.Height=791; Pump(); window.UpdateLayout();
             var splitExtracted=Path.Combine(temporary,"Documents for extraction testing","example-windows-installer-4_4_198");
             sameLocation.IsChecked=false; extractPath.Text=splitExtracted; Pump();
@@ -1315,17 +1351,16 @@ internal static class Program
             var missingSplitFolder=Path.Combine(temporary,"missing-volume");
             Directory.CreateDirectory(missingSplitFolder);
             var missingSplit=Path.Combine(missingSplitFolder,Path.GetFileName(splitArchive));
-            File.Copy(splitArchive+".001",missingSplit+".001");
-            File.Copy(splitArchive+".003",missingSplit+".003");
-            File.Copy(splitArchive+".dimzip-parts.json",missingSplit+".dimzip-parts.json");
-            var missingFirstHash=TestData.HashData(File.ReadAllBytes(missingSplit+".001"));
-            nextArchive=missingSplit+".001";
+            File.Copy(Path.ChangeExtension(splitArchive,".z01"),Path.ChangeExtension(missingSplit,".z01"));
+            File.Copy(splitArchive,missingSplit);
+            var missingFirstHash=TestData.HashData(File.ReadAllBytes(Path.ChangeExtension(missingSplit,".z01")));
+            nextArchive=missingSplit;
             changeArchive.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             WaitUntil(()=>!vm.Busy); Pump(); window.UpdateLayout();
             var missingRow=(FrameworkElement)window.FindName("ExtractSplitMissingRow");
             var findPart=(Button)window.FindName("ExtractSplitFindButton");
-            Check(vm.Active?.FilePath==missingSplit+".001" && splitInfo.IsVisible && missingRow.IsVisible
-                && vm.Active.SplitMissingText?.Contains(Path.GetFileName(missingSplit)+".002")==true
+            Check(vm.Active?.FilePath==missingSplit && splitInfo.IsVisible && missingRow.IsVisible
+                && vm.Active.SplitMissingText?.Contains(Path.GetFileName(Path.ChangeExtension(missingSplit,".z02")))==true
                 && findPart.IsEnabled && !extractStart.IsEnabled && extractTree.Items.Count==0,
                 "A confirmed missing split part is shown and blocks extraction without inventing contents");
             window.Width=1536; window.Height=1024; Pump(); window.UpdateLayout();
@@ -1336,17 +1371,17 @@ internal static class Program
             var optionsBoundsAtMinimum=Bounds(optionsScroll);
             Check(optionsBoundsAtMinimum.Contains(findPartBounds) && findPartBounds.Bottom<=Bounds(extractStart).Top,
                 $"The missing-volume repair action is visible at minimum size (action {findPartBounds}, options {optionsBoundsAtMinimum})");
-            File.Copy(splitArchive+".002",missingSplit+".002");
-            nextArchive=missingSplit+".002";
+            File.Copy(Path.ChangeExtension(splitArchive,".z02"),Path.ChangeExtension(missingSplit,".z02"));
+            nextArchive=Path.ChangeExtension(missingSplit,".z02");
             findPart.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             WaitUntil(()=>!vm.Busy); Pump();
             Check(extractStart.IsEnabled && !missingRow.IsVisible && extractTree.Items.Count==1
-                && missingFirstHash.SequenceEqual(TestData.HashData(File.ReadAllBytes(missingSplit+".001"))),
+                && missingFirstHash.SequenceEqual(TestData.HashData(File.ReadAllBytes(Path.ChangeExtension(missingSplit,".z01")))),
                 "Finding the restored part reopens its set and preserves the original volume");
             var interruptedDestination=Path.Combine(temporary,"split-ui-incomplete-output");
             sameLocation.IsChecked=false;
             extractPath.Text=interruptedDestination;
-            File.Move(missingSplit+".002",missingSplit+".002.moved");
+            File.Move(Path.ChangeExtension(missingSplit,".z02"),missingSplit+".z02.moved");
             extractStart.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             WaitUntil(()=>!vm.Busy); Pump();
             Check(missingRow.IsVisible && !extractStart.IsEnabled && extractTree.Items.Count==0

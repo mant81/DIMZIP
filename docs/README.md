@@ -1,5 +1,7 @@
 # DIMZip 문서
 
+[용량과 지원 형식 가이드](01_feature/DIMZIP_USAGE_GUIDE.md)
+
 [<img src="02_screen/brand/MainMark.png" width="40" alt="DIMZip">](02_screen/brand/README.md) [로고와 압축 파일 아이콘 11종](02_screen/brand/README.md)
 
 문서는 역할별 하네스 구조로 분류합니다. 문서 추가·이동 시 해당 분류 README와 필요한 상위 목차를 갱신합니다.
@@ -109,3 +111,6 @@
 [간결한 UI 개선 결과](00_project/working_history/simple-ui.md)
 
 - [설치 폴더 표기 통일](00_project/working_history/2026-12-30-install-folder-case.md)
+
+- [표준 분할 ZIP 생성](00_project/working_history/2026-12-31-split-zip.md)
+- [폴더 압축 진행률과 예상 시간](00_project/working_history/2026-12-31-folder-progress.md)

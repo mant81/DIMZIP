@@ -34,7 +34,8 @@ internal sealed record ExtractSplitInfo(int Total, long? TotalBytes, bool HasExp
         var name = Path.GetFileName(path);
         var raw = name.EndsWith(".zip.001", StringComparison.OrdinalIgnoreCase) ||
             name.EndsWith(".7z.001", StringComparison.OrdinalIgnoreCase);
-        var zip = name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) && File.Exists(Path.ChangeExtension(path, ".z01"));
+        var zip = name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) &&
+            (File.Exists(Path.ChangeExtension(path, ".z01")) || ReadZipDiskCount(path) is > 1);
         var rar = Regex.Match(name, @"^(.*)\.part(0*1)\.rar$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         if (!raw && !zip && !rar.Success) return null;
 
@@ -56,12 +57,45 @@ internal sealed record ExtractSplitInfo(int Total, long? TotalBytes, bool HasExp
         }
         var manifest = raw ? ReadManifest(path[..^4] + ".dimzip-parts.json") : null;
         var highest = Math.Max(parts.Keys.DefaultIfEmpty().Max(), manifest?.Count ?? 0);
+        if (zip)
+        {
+            var diskCount = ReadZipDiskCount(path);
+            if (diskCount is > 1 and <= MaxParts) highest = Math.Max(highest, diskCount.Value - 1);
+        }
         if (highest == 0) return null;
         var missing = Enumerable.Range(1, highest).Where(number => !parts.ContainsKey(number))
             .Select(number => prefix + number.ToString($"D{digits}") + suffix).ToArray();
         var lastPartCount = zip ? 1 : 0;
         var bytes = manifest?.Bytes ?? (missing.Length == 0 ? parts.Values.Sum() + (zip ? new FileInfo(path).Length : 0) : (long?)null);
-        return new ExtractSplitInfo(highest + lastPartCount, bytes, manifest is not null, parts.Count + lastPartCount, missing);
+        return new ExtractSplitInfo(highest + lastPartCount, bytes, manifest is not null || zip && highest > 0, parts.Count + lastPartCount, missing);
+    }
+
+    // EOCD's "this disk number" is zero based and includes the final .zip volume.
+    internal static int? ReadZipDiskCount(string path)
+    {
+        var info = new FileInfo(path);
+        if (!info.Exists || info.Length < 22) return null;
+        var length = (int)Math.Min(info.Length, 22 + ushort.MaxValue);
+        var bytes = new byte[length];
+        using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+        {
+            stream.Seek(-length, SeekOrigin.End);
+            var read = 0;
+            while (read < length)
+            {
+                var amount = stream.Read(bytes, read, length - read);
+                if (amount == 0) return null;
+                read += amount;
+            }
+        }
+        for (var offset = bytes.Length - 22; offset >= 0; offset--)
+        {
+            if (BitConverter.ToUInt32(bytes, offset) != 0x06054b50) continue;
+            var commentLength = BitConverter.ToUInt16(bytes, offset + 20);
+            if (offset + 22 + commentLength != bytes.Length) continue;
+            return BitConverter.ToUInt16(bytes, offset + 4) + 1;
+        }
+        return null;
     }
 
     private static (int Count, long Bytes)? ReadManifest(string path)

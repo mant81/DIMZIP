@@ -46,7 +46,6 @@ public partial class QuickOperationWindow : Window
         extracting = this.arguments.Length > 0 &&
             ExplorerArchiveOperation.IsCommand(this.arguments[0], ExplorerArchiveOperation.ExtractCommand);
         titleAction = extracting ? "압축 풀기" : "압축하기";
-        if (extracting) FileLabel.Text = "파일 수";
         Title = TitleBase;
         TaskbarItemInfo = new TaskbarItemInfo { ProgressState = TaskbarItemProgressState.Indeterminate, Description = Title };
         Loaded += Start;
@@ -120,11 +119,7 @@ public partial class QuickOperationWindow : Window
                 ReportTaskbar();
                 creatingFolder = sourceBytes is null && Directory.Exists(operation.Source);
                 estimateExtension = Path.GetExtension(operation.Destination);
-                estimatedBytes = sourceBytes;
-                if (sourceBytes is long bytes)
-                    SetRemainingEstimate(CreationProgressWindow.EstimateTotalSeconds(estimateExtension,
-                        ArchiveCompressionLevel.Balanced, bytes, estimatedItems));
-                RefreshElapsed();
+                await PrepareEstimateAsync([operation.Source], token, sourceBytes);
                 await engine.CreateQuickAsync(operation.Destination, operation.Source, token, new Progress<ArchiveCreationProgress>(ShowCreationProgress));
             }
             Finish(extracting ? "압축 풀기를 완료했습니다." : "압축을 완료했습니다.", destination, true);
@@ -162,7 +157,7 @@ public partial class QuickOperationWindow : Window
             ShowDestination(output);
             creatingFolder = true;
             estimateExtension = extension;
-            RefreshElapsed();
+            await PrepareEstimateAsync(sources, token);
             await engine.CreateAsync(output, sources, ArchiveCompressionLevel.Balanced, token, null,
                 new Progress<ArchiveCreationProgress>(ShowCreationProgress));
             Finish("압축을 완료했습니다.", output, true);
@@ -242,6 +237,31 @@ public partial class QuickOperationWindow : Window
         }
         if (EstimateRemaining(elapsed.Elapsed.TotalSeconds, percent / 100d) is { } left) SetRemainingEstimate(left);
         ReportTaskbar(percent);
+    }
+
+    private async Task PrepareEstimateAsync(string[] paths, CancellationToken token, long? bytes = null)
+    {
+        if (!bytes.HasValue)
+        {
+            StatusText.Text = "전체 크기 계산 중…";
+            try
+            {
+                var scan = await Task.Run(() => CreationInputScan.Measure(paths, token), token);
+                bytes = scan.Bytes;
+                estimatedItems = scan.Items;
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or OverflowException)
+            {
+                // Let the archive engine report the precise source error if the optional scan fails.
+            }
+            StatusText.Text = "압축하는 중…";
+        }
+        token.ThrowIfCancellationRequested();
+        estimatedBytes = bytes;
+        if (bytes.HasValue)
+            SetRemainingEstimate(CreationProgressWindow.EstimateTotalSeconds(estimateExtension,
+                ArchiveCompressionLevel.Balanced, bytes.Value, estimatedItems));
+        RefreshElapsed();
     }
 
     private static long? TryReadSourceBytes(string source)
@@ -354,13 +374,17 @@ public partial class QuickOperationWindow : Window
         OperationProgress.IsIndeterminate = false;
         OperationProgress.Value = percent;
         PercentText.Text = $"{percent}%";
-        TransferText.Text = $"파일 {progress.CompletedFiles:N0} / {progress.TotalFiles:N0}개 확인";
-        TransferText.Visibility = Visibility.Visible;
-        if (progress.TotalFiles > 0)
+        if (progress.CurrentFile is { Length: > 0 } name)
         {
-            var files = Math.Max((int)FileProgress.Value, FrameworkCompat.Clamp((int)(100L * progress.CompletedFiles / progress.TotalFiles), 0, 100));
-            FileProgress.Value = files;
-            FilePercentText.Text = $"{files}%";
+            FileLabel.Text = progress.Verifying ? "저장 검증" : "현재 파일";
+            DetailText.Text = Path.GetFileName(name);
+            DetailText.ToolTip = name;
+            lastItem = name;
+            double fraction = progress.FileBytes > 0 ? (double)progress.CurrentBytes / progress.FileBytes : 0;
+            FileProgress.Value = FrameworkCompat.Clamp(100 * fraction, 0d, 100d);
+            FilePercentText.Text = $"{(int)FileProgress.Value}%";
+            TransferText.Text = $"{EntryRow.FormatSize(progress.CurrentBytes)} / {EntryRow.FormatSize(progress.FileBytes)} · 확인 {progress.CompletedFiles:N0}/{progress.TotalFiles:N0}개";
+            TransferText.Visibility = Visibility.Visible;
         }
         extractionFraction = Math.Max(extractionFraction, progress.Fraction);
         ReportTaskbar(percent);
@@ -375,14 +399,20 @@ public partial class QuickOperationWindow : Window
             arguments[1] == ".7z" && progress.StageNumber == 1 ? "원본 확인" : "압축하기";
         var current = progress.CurrentBytes ?? 0;
         var accumulated = EntryRow.FormatSize(progress.CompletedBytes + current);
-        var hasTotalItems = progress.TotalItems is > 0;
+
         var hasFileSize = progress.TotalBytes is > 0 && progress.CurrentBytes.HasValue;
         var fileFraction = hasFileSize ? (double)current / progress.TotalBytes!.Value : 0;
         var fileSize = progress.TotalBytes is long size
             ? $"{EntryRow.FormatSize(current)} / {EntryRow.FormatSize(size)}" : "";
         var folder = creatingFolder || progress.TotalItems is > 1 || progress.CompletedBytes > 0 ||
             progress.CurrentItem?.IndexOfAny(['/', '\\']) >= 0;
-        UpdateCreationEstimate(progress, fileFraction, hasFileSize, folder);
+        var totalItems = progress.TotalItems ?? (estimatedBytes.HasValue ? estimatedItems : 0);
+        var fraction = estimatedBytes is > 0
+            ? (progress.CompletedBytes + (double)current) / estimatedBytes.Value
+            : totalItems > 0 ? (progress.CompletedItems + (fileFraction < 1 ? fileFraction : 0)) / totalItems
+            : fileFraction;
+        fraction = FrameworkCompat.Clamp(fraction, 0d, 1d);
+        UpdateCreationEstimate(progress, fraction);
 
         TransferText.Text = !folder ? fileSize : fileSize.Length == 0
             ? $"누적 {accumulated}" : $"현재 파일 {fileSize} · 누적 {accumulated}";
@@ -397,7 +427,7 @@ public partial class QuickOperationWindow : Window
         FileProgress.Value = filePercent;
         FilePercentText.Text = hasFileSize ? $"{filePercent}%" : "";
 
-        if (!hasTotalItems && (folder || !hasFileSize))
+        if (!estimatedBytes.HasValue && totalItems <= 0 && (folder || !hasFileSize))
         {
             OperationProgress.IsIndeterminate = true;
             PercentText.Text = "";
@@ -410,12 +440,6 @@ public partial class QuickOperationWindow : Window
             displayedStage = progress.StageNumber;
             OperationProgress.Value = 0;
         }
-        var fraction = fileFraction;
-        if (progress.TotalItems is > 1 || !hasFileSize)
-        {
-            var completed = progress.CompletedItems + (fileFraction < 1 ? fileFraction : 0);
-            fraction = completed / progress.TotalItems!.Value;
-        }
         var percent = FrameworkCompat.Clamp((int)(fraction * 100), 0, 99);
         OperationProgress.IsIndeterminate = false;
         percent = Math.Max((int)OperationProgress.Value, percent);
@@ -424,7 +448,7 @@ public partial class QuickOperationWindow : Window
         ReportTaskbar(percent);
     }
 
-    private void UpdateCreationEstimate(ArchiveCreationProgress progress, double fileFraction, bool hasFileSize, bool folder)
+    private void UpdateCreationEstimate(ArchiveCreationProgress progress, double fraction)
     {
         var stage = progress.StageNumber;
         if (stage <= 0) return;
@@ -434,22 +458,7 @@ public partial class QuickOperationWindow : Window
             estimateStageStarted = elapsed.Elapsed;
         }
 
-        var fraction = folder || !hasFileSize ? 0 : fileFraction;
-        if (progress.TotalItems is long totalItems && totalItems > 0)
-        {
-            estimatedItems = totalItems;
-            if (folder || !hasFileSize)
-                fraction = (progress.CompletedItems + (fileFraction < 1 ? fileFraction : 0)) / totalItems;
-        }
-        fraction = FrameworkCompat.Clamp(fraction, 0d, 1d);
-        if (!folder && progress.TotalBytes is long fileBytes)
-            estimatedBytes ??= fileBytes;
-        if (folder && fraction > 0)
-        {
-            var readBytes = (double)progress.CompletedBytes + (progress.CurrentBytes ?? 0);
-            if (readBytes > 0 || estimatedBytes is null)
-                estimatedBytes = (long)Math.Min(engine.Limits.MaxExpandedBytes, readBytes / fraction);
-        }
+        if (progress.TotalItems is > 0) estimatedItems = progress.TotalItems.Value;
         if (estimatedBytes is not long bytes) return;
 
         var elapsedInStage = (elapsed.Elapsed - estimateStageStarted).TotalSeconds;

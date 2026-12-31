@@ -99,3 +99,6 @@
 [간결한 UI 개선 결과](simple-ui.md)
 
 - [설치 폴더 표기 통일](2026-12-30-install-folder-case.md)
+
+- [표준 분할 ZIP 생성](2026-12-31-split-zip.md)
+- [폴더 압축 진행률과 예상 시간](2026-12-31-folder-progress.md)

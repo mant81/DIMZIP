@@ -3,7 +3,13 @@ using System.Runtime.InteropServices;
 
 namespace Dimzip.Core;
 
-public sealed record ArchiveExtractionProgress(double Fraction, int CompletedFiles, int TotalFiles);
+public sealed record ArchiveExtractionProgress(double Fraction, int CompletedFiles, int TotalFiles)
+{
+    public string? CurrentFile { get; init; }
+    public long CurrentBytes { get; init; }
+    public long FileBytes { get; init; }
+    public bool Verifying { get; init; }
+}
 
 public sealed partial class ArchiveService
 {
@@ -89,11 +95,12 @@ public sealed partial class ArchiveService
             }
             if (entry.IsDirectory) continue;
             if (keepExisting) Checkpoint?.Invoke(ArchiveCheckpoint.BeforeExtractMove, path);
+            progress?.Start(entry);
             using (var source = entry.Open())
             using (var target = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
                 files.Add(path);
-                using var measured = progress?.Track(target);
+                using var measured = progress?.Track(target, entry, false);
                 batch.Add((entry, path, CopyAndVerify(source, (Stream?)measured ?? target, entry, token)));
             }
             if (keepExisting) Checkpoint?.Invoke(ArchiveCheckpoint.AfterExtractMove, path);
@@ -117,7 +124,7 @@ public sealed partial class ArchiveService
                     using (var saved = keepExisting ? File.OpenRead(item.Path) : File.Open(item.Path, FileMode.Open, FileAccess.ReadWrite, FileShare.Read))
                     {
                         if (!keepExisting) WriteToDisk(saved);
-                        using var measured = progress?.Track(saved);
+                        using var measured = progress?.Track(saved, item.Entry, true);
                         if (!FrameworkCrypto.FixedTimeEquals(item.Hash, HashStream((Stream?)measured ?? saved, token)))
                             throw new InvalidDataException($"임시 해제 파일의 저장 검증에 실패했습니다: {item.Entry.FullName}");
                     }
@@ -164,17 +171,48 @@ public sealed partial class ArchiveService
             files = entries.Count(e => !e.IsDirectory);
             total = 2 * (entries.Sum(e => (double)e.Length) + (double)files * FileCost);
         }
-        internal Stream Track(Stream stream) => new CountingStream(stream, Add);
-        internal void Written() => Add(FileCost);
-        internal void Checked() { Interlocked.Increment(ref completed); Add(FileCost); }
-        internal void Report() => progress.Report(new(total > 0 ? Math.Min(1, Interlocked.Read(ref done) / total) : 0, Volatile.Read(ref completed), files));
-        private void Add(long amount)
+        private bool started;
+        internal void Start(ExtractEntry entry)
         {
-            Interlocked.Add(ref done, amount);
-            var now = FrameworkIO.TickCount64();
-            var last = Interlocked.Read(ref lastReported);
-            if (now - last >= 100 && Interlocked.CompareExchange(ref lastReported, now, last) == last) Report();
+            if (!started || entry.Length >= 1024 * 1024 || FrameworkIO.TickCount64() - lastReported >= 100)
+            {
+                started = true;
+                lastReported = FrameworkIO.TickCount64();
+                Report(entry);
+            }
         }
+
+        internal Stream Track(Stream stream, ExtractEntry entry, bool verifying)
+        {
+            long bytes = 0;
+            bool firstBlock = true;
+            return new CountingStream(stream, amount =>
+            {
+                if (amount == 0) return;
+                bytes += amount;
+                Interlocked.Add(ref done, amount);
+                var now = FrameworkIO.TickCount64();
+                var last = Interlocked.Read(ref lastReported);
+                // Keep counters local to each stream because saved files are verified in parallel.
+                if ((now - last >= 100 || firstBlock && entry.Length >= 1024 * 1024) &&
+                    Interlocked.CompareExchange(ref lastReported, now, last) == last)
+                    Report(entry, bytes, verifying);
+                firstBlock = false;
+            });
+        }
+
+        internal void Written() => Interlocked.Add(ref done, FileCost);
+        internal void Checked()
+        {
+            Interlocked.Increment(ref completed);
+            Interlocked.Add(ref done, FileCost);
+        }
+        internal void Report(ExtractEntry? entry = null, long bytes = 0, bool verifying = false) =>
+            progress.Report(new(total > 0 ? Math.Min(1, Interlocked.Read(ref done) / total) : 0, Volatile.Read(ref completed), files)
+            {
+                CurrentFile = entry?.FullName, CurrentBytes = bytes,
+                FileBytes = entry?.Length ?? 0, Verifying = verifying
+            });
     }
 
     // Leaves the wrapped stream open.

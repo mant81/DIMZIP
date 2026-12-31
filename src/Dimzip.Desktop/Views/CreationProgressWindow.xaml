@@ -18,14 +18,20 @@
   </Grid.RowDefinitions>
   <TextBlock x:Name="Heading" Text="압축 준비 중" FontSize="19" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
   <TextBlock x:Name="Destination" Grid.Row="1" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-  <Grid Grid.Row="2" VerticalAlignment="Bottom"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="Phase" Text="압축 준비 중" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="Count" Grid.Column="1" Margin="12,0,0,0" Foreground="{DynamicResource Muted}"/></Grid>
-  <Grid Grid.Row="3" VerticalAlignment="Bottom"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="Remaining" Text="압축 예상 시간 계산 중…" FontSize="12" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="Elapsed" Grid.Column="1" Text="경과 시간: 00:00" Margin="16,0,0,0" FontSize="12" Foreground="{DynamicResource Muted}"/></Grid>
+  <Grid Grid.Row="3" VerticalAlignment="Bottom"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="Phase" FontWeight="SemiBold" Text="압축 준비 중" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="Count" Grid.Column="1" Margin="12,0,0,0" Foreground="{DynamicResource Muted}"/></Grid>
+  <Grid Grid.Row="2" VerticalAlignment="Center"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="Remaining" Text="압축 예상 시간 계산 중…" FontSize="12" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="Elapsed" Grid.Column="1" Text="경과 시간: 00:00" Margin="16,0,0,0" FontSize="12" Foreground="{DynamicResource Muted}"/></Grid>
   <ProgressBar x:Name="Progress" Grid.Row="4" Height="12" VerticalAlignment="Center" IsIndeterminate="True" Minimum="0" Maximum="100" AutomationProperties.Name="전체 진행률"/>
-  <Grid Grid.Row="5"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"><TextBlock x:Name="Detail" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Muted}"/></ScrollViewer>
-   <TextBlock x:Name="FilePercent" Grid.Column="1" Margin="12,0,0,0" Foreground="{DynamicResource Muted}" VerticalAlignment="Bottom" Visibility="Collapsed"/>
+  <Grid Grid.Row="5">
+   <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+    <TextBlock x:Name="Detail" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Muted}"/>
+   </ScrollViewer>
+   <DockPanel x:Name="FileSummary" Grid.Row="1" Visibility="Collapsed" Margin="0,0,0,3">
+    <TextBlock x:Name="FilePercent" FontWeight="SemiBold"/>
+    <TextBlock x:Name="FileBytes" TextAlignment="Right" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"/>
+   </DockPanel>
   </Grid>
-  <ProgressBar x:Name="FileProgress" Grid.Row="6" Height="8" VerticalAlignment="Center" Minimum="0" Maximum="100" Visibility="Collapsed" AutomationProperties.Name="현재 파일 진행률"/>
+  <ProgressBar x:Name="FileProgress" Grid.Row="6" Height="12" VerticalAlignment="Center" Minimum="0" Maximum="100" Visibility="Collapsed" AutomationProperties.Name="현재 파일 진행률"/>
   <StackPanel Grid.Row="7" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
    <Button x:Name="Action" Content="취소" Style="{StaticResource SecondaryButton}" Padding="20,7" Click="Action_Click"/>
    <Button x:Name="OpenOutputButton" Content="압축 파일 열기" Style="{StaticResource PrimaryButton}" Visibility="Collapsed" Margin="8,0,0,0" Padding="16,7" Click="OpenOutput_Click"/>

@@ -1,5 +1,7 @@
 # DIMZip
 
+[용량과 지원 형식 가이드](docs/01_feature/DIMZIP_USAGE_GUIDE.md)
+
 [<img src="docs/02_screen/brand/MainMark.png" width="56" alt="DIMZip 로고">](docs/02_screen/brand/README.md)
 
 Windows용 아카이브 관리 앱. C# · .NET Framework 4.8.1 · WPF · MVVM.
@@ -72,14 +74,20 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/msbuild.ps1
 
 
 
+## 분할 ZIP
+
+ZIP64 분할 생성을 지원합니다. 기본 작업 한도는 단일 파일 16 GiB, 전체 해제 크기 64 GiB, 항목 10만 개, 볼륨 1만 개입니다. 중앙 디렉터리와 종료 기록이 마지막 볼륨 하나에 들어가야 합니다. 항목이 많아 저장할 수 없으면 분할 크기를 늘리세요.
+
+모든 조각을 한 폴더에 두고 마지막 `.zip`을 엽니다. 새 ZIP은 `.z01`, `.z02` 순으로 조각을 만들며 별도 JSON 파일이 없습니다. 분할 크기 이내이면 일반 ZIP 한 개만 만듭니다. 예전에 만든 `.zip.001` 세트는 검증 파일과 함께 보관하고 첫 조각을 엽니다.
+
 ## 구현 범위
 
 - 폴더 탐색, 압축 내부 검색, 정렬, 다중 선택, 빠른 풀기
 - APK 파일은 확장자를 바꾸지 않고 열기·ZIP 데이터 검사·해제가 가능합니다. Android 앱 서명 검증과 APK 편집·생성은 지원하지 않습니다.
 - ZIP 열기·생성·해제·추가·삭제·CRC 무결성 검사, 비동기 작업과 취소
-- TAR, TAR.GZ 및 TGZ 생성·열기·해제. 파일별 체크섬이 없는 TAR의 검사 결과는 확인 불가로 표시합니다. RAR은 읽기·해제를 지원하며 생성은 지원하지 않습니다. GZ, BZ2, XZ, ZST/ZSTD는 단일 파일 압축의 열기·해제를 지원합니다. TAR.BZ2, TAR.XZ, TAR.ZST와 다중 멤버 GZip은 지원하지 않습니다.
+- TAR, TAR.GZ 및 TGZ 생성·열기·해제. 파일별 체크섬이 없는 TAR의 검사 결과는 확인 불가로 표시합니다. RAR은 읽기·해제를 지원하며 별도 설치된 WinRAR의 `Rar.exe`로 분할 생성할 수 있습니다. GZ, BZ2, XZ, ZST/ZSTD는 단일 파일 압축의 열기·해제를 지원합니다. TAR.BZ2, TAR.XZ, TAR.ZST와 다중 멤버 GZip은 지원하지 않습니다.
 - 최근 파일·즐겨찾기·작업 기록, 창 크기 저장
-- 비암호 7Z와 DIMZ의 생성·열기·검사·해제를 제공합니다. DIMZ에서 암호를 사용하면 파일 내용과 목록을 함께 보호하는 v3 형식으로 저장합니다. ZIP·7Z 암호화 및 개인 복구키는 지원하지 않습니다. [DIMZ 암호화 형식](docs/04_data/DIMZ_FORMAT_V3.md)
+- 비암호 7Z와 DIMZ의 생성·열기·검사·해제를 제공합니다. DIMZ에서 암호를 사용하면 파일 내용과 목록을 함께 보호하는 v3 형식으로 저장합니다. DIMZ는 개인 복구키를 지원합니다. ZIP·7Z 암호화 생성은 지원하지 않습니다. [DIMZ 암호화 형식](docs/04_data/DIMZ_FORMAT_V3.md)
 - 기본 해제 정책은 기존 파일 보존. 충돌 시 중단하며 원본 파일을 덮어쓰지 않습니다.
 
 ## 검증

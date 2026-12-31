@@ -33,7 +33,32 @@ void Check(bool condition, string name) { if (!condition) throw new Exception("F
 async Task Reject(Func<Task> action, string name) { try { await action(); } catch (Exception ex) when (ex is IOException or InvalidDataException or NotSupportedException or OperationCanceledException) { Check(true, name); return; } throw new Exception("FAIL: " + name); }
 try
 {
-    if (args is ["--long-paths"]) count += await LongPathRegression.Run(root);
+    if (args is ["--zip64-count"])
+    {
+        var tree = Directory.CreateDirectory(Path.Combine(root, "tree")).FullName;
+        for (int i = 0; i < 65_535; i++)
+            Directory.CreateDirectory(Path.Combine(tree, i.ToString("D5")));
+        var result = await new ArchiveService().CreateSplitAsync(Path.Combine(root, "many.zip"), [tree],
+            5 * 1024 * 1024, ArchiveCompressionLevel.Balanced);
+        Check(File.Exists(Path.ChangeExtension(result, ".z01")), "65,536 entries span volumes");
+        using var reader = SharpCompress.Archives.Zip.ZipArchive.OpenArchive(result);
+        Check(reader.Entries.Count() == 65_536, "ZIP64 preserves all directory entries");
+    }
+    else if (args is ["--zip64"])
+    {
+        var big = Path.Combine(root, "big.bin");
+        using (var stream = File.Create(big)) stream.SetLength((1L << 32) + 123);
+        var service = new ArchiveService();
+        var zip64 = await service.CreateSplitAsync(Path.Combine(root, "big.zip"), [big], 1024 * 1024, ArchiveCompressionLevel.Fast);
+        Check(File.Exists(Path.ChangeExtension(zip64, ".z01")), "ZIP64 spans volumes");
+        var dest = Path.Combine(root, "restored");
+        await service.ExtractToNewDirectoryAsync(zip64, dest);
+        using var original = File.OpenRead(big);
+        using var restored = File.OpenRead(Path.Combine(dest, "big.bin"));
+        using var sha = System.Security.Cryptography.SHA256.Create();
+        Check(restored.Length == original.Length && sha.ComputeHash(original).SequenceEqual(sha.ComputeHash(restored)), "ZIP64 restores >4 GiB exactly");
+    }
+    else if (args is ["--long-paths"]) count += await LongPathRegression.Run(root);
     else
     {
     var engine = new ArchiveService();
@@ -402,7 +427,8 @@ try
     before = File.ReadAllBytes(archive);
     await Reject(() => engine.DeleteAsync(archive, ["hello.txt"], cts.Token), "Cancellation observed");
     Check(before.SequenceEqual(File.ReadAllBytes(archive)), "Cancellation preserves archive");
-    foreach (var splitExtension in new[] { ".zip", ".7z" })
+    count += await StandardSplitZipRegression.Run(root);
+    foreach (var splitExtension in new[] { ".7z" })
     {
         var splitOutput = Path.Combine(root, "split-roundtrip" + splitExtension);
         var firstPart = await engine.CreateSplitAsync(splitOutput, [input], 48, ArchiveCompressionLevel.Balanced);
